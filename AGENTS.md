@@ -20,10 +20,11 @@ It will become a public website. For now it runs locally only.
 | Test server | Standalone Node server, never Next.js route handlers |
 | Packet loss | WebRTC data channel straight to our server, not a TURN loopback |
 | Test length | Adaptive: stop when stable, at 10 s, or at 1 GB per direction |
-| Look | Dark dashboard laid out like Cloudflare's, with our own name and logo; light theme optional |
-| Outside services | OpenStreetMap map tiles and GeoJS IP lookup, called from the browser |
+| Look | Matches Cloudflare's speed test closely in layout and colour, with our own name and logo; light theme optional |
+| Animation | Motion (`motion/react`), free parts only; respects the visitor's reduced-motion setting |
+| Outside services | OpenFreeMap maps and GeoJS IP lookup, called from the browser |
 
-Out of scope for v1: history, comparing results, translations, accounts, a database.
+Out of scope for v1: history beyond the previous test, translations, accounts, a database.
 
 ## Layout
 

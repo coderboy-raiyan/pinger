@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { Hanken_Grotesk } from 'next/font/google';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { SITE_NAME } from '../lib/site.ts';
-import 'leaflet/dist/leaflet.css';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import './globals.css';
-
-const font = Hanken_Grotesk({ subsets: ['latin'], variable: '--font' });
+import { Header } from '../components/header.tsx';
+import { Motion } from '../components/motion.tsx';
+import { SITE_NAME } from '../lib/site.ts';
 
 export const metadata: Metadata = {
   title: `${SITE_NAME}: internet speed test`,
@@ -17,11 +17,26 @@ const themeScript = `try{if(localStorage.getItem('theme')==='light')document.doc
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="dark" className={font.variable} suppressHydrationWarning>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <Motion>
+          <div className="page">
+            <Header />
+            <main>{children}</main>
+            <footer className="footer">
+              <p>© 2026 {SITE_NAME}</p>
+              <nav aria-label="Footer">
+                <Link href="/">Home</Link>
+                <Link href="/about">About</Link>
+                <Link href="/privacy">Privacy</Link>
+              </nav>
+            </footer>
+          </div>
+        </Motion>
+      </body>
     </html>
   );
 }

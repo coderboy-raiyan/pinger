@@ -20,7 +20,7 @@ export async function measureSizes(
   const outOfTime = AbortSignal.timeout(maxDurationMs);
   const stop = AbortSignal.any([signal, outOfTime]);
   const payload = direction === 'upload' ? randomBlob(Math.max(...steps.map((s) => s.bytes))) : undefined;
-  const groups: SizeGroup[] = steps.map((s) => ({ bytes: s.bytes, planned: s.count, mbps: [] }));
+  const groups: SizeGroup[] = steps.map((s) => ({ bytes: s.bytes, planned: s[direction], mbps: [] }));
   const startedAt = performance.now();
   let usedBytes = 0;
 

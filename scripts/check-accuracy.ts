@@ -68,9 +68,11 @@ async function run(browser: Browser, s: Scenario): Promise<boolean> {
   await page.screenshot({ path: `.tmp/${s.name}.png`, fullPage: true });
 
   const speed = async (id: string) => Number(await page.getByTestId(id).getAttribute('data-mbps'));
-  const text = (id: string) => page.getByTestId(id).innerText();
-  const [down, up, ping, jitter, loss] = [await speed('down'), await speed('up'), await text('ping'), await text('jitter'), await text('loss')];
-  const notes = await Promise.all(['down-note', 'up-note', 'loss-note'].map(text));
+  const note = async (id: string) => (await page.getByTestId(id).getAttribute('data-note')) ?? '';
+  // Numbers glide to their value on screen, so read the final ones from the markup.
+  const final = async (id: string) => (await page.getByTestId(id).getAttribute('data-value')) ?? '';
+  const [down, up, ping, jitter, loss] = [await speed('down'), await speed('up'), await final('ping'), await final('jitter'), await final('loss')];
+  const notes = await Promise.all(['down', 'up', 'loss'].map(note));
 
   const actual = relay?.actual();
   const [lossDown = NaN, lossUp = NaN] = (notes.at(-1)!.match(/[\d.]+(?=%)/g) ?? []).map(Number);

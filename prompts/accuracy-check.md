@@ -31,6 +31,8 @@ because the server is busy, close other running tests. A killed run holds its pl
 The relay needs a network connection with an IPv4 address other than `127.0.0.1`.
 Set `WEB_URL` to check a page at another address than http://localhost:3000.
 
+Numbers glide to their value on screen, so the script reads the final ones from `data-` attributes.
+
 ## Files
 
 `scripts/check-accuracy.ts`, `scripts/lossy-relay.ts`

@@ -1,18 +1,23 @@
 'use client';
 
-import type { CSSProperties } from 'react';
-import { qualityStars, TEST_CONFIG, type QualityUse } from '@speedtest/shared';
-import type { FailureCode, LatencyResult, LossResult, Phase, Results, SpeedResult } from '../lib/engine/types.ts';
+import { AnimatePresence, motion } from 'motion/react';
+import { useState, type ReactNode } from 'react';
+import { TEST_CONFIG } from '@speedtest/shared';
+import type { FailureCode, LossResult, Phase, Results, SpeedResult } from '../lib/engine/types.ts';
 import { formatBytes, formatMs, formatPercent, formatSpeed } from '../lib/format.ts';
+import { summarise } from '../lib/previous-test.ts';
 import { IS_LOCAL_SERVER, SITE_NAME } from '../lib/site.ts';
 import { useSpeedTest, type TestState } from '../lib/use-speed-test.ts';
 import { AreaChart } from './area-chart.tsx';
-import { Icon, Info } from './icons.tsx';
-import { LatencyMeasurements, LossMeasurement, SizeMeasurements } from './measurements.tsx';
+import { Compare } from './compare.tsx';
+import { Icon, Info, type IconName } from './icons.tsx';
+import { LatencyMeasurements, LossMeasurement, lossNote, SizeMeasurements } from './measurements.tsx';
+import { cascade, GlidingNumber, rise, SPRING } from './motion.tsx';
+import { Quality } from './quality.tsx';
 import { ServerLocation } from './server-location.tsx';
 
 const PHASE_TEXT: Record<Phase, string> = {
-  ping: 'Measuring ping…',
+  ping: 'Measuring latency…',
   download: 'Measuring download speed…',
   upload: 'Measuring upload speed…',
   loss: 'Checking for packet loss…',
@@ -24,36 +29,28 @@ const FAILURE_TEXT: Record<FailureCode, string> = {
   interrupted: 'The connection dropped during the test. Try again.',
 };
 
-const LOSS_REASON: Record<Extract<LossResult, { ok: false }>['reason'], string> = {
-  unsupported: 'This browser does not support WebRTC, which this check needs.',
-  blocked: 'Could not connect over UDP. A firewall, VPN or browser setting may be blocking it.',
-  interrupted: 'The connection dropped during this check.',
-};
-
 const STOP_TEXT: Record<NonNullable<SpeedResult['stoppedBy']>, string> = {
   stable: 'speed was steady',
   time: 'time limit reached',
   'data-cap': 'data limit reached',
 };
 
-const USES: { use: QualityUse; name: string; icon: 'streaming' | 'gaming' | 'video' }[] = [
-  { use: 'streaming', name: 'Streaming', icon: 'streaming' },
-  { use: 'gaming', name: 'Gaming', icon: 'gaming' },
-  { use: 'videoCalls', name: 'Video Calls', icon: 'video' },
-];
-
 const MAX_DATA = `${(TEST_CONFIG.throughput.maxBytes * 2) / 1e9} GB`;
 
-function statusText(state: TestState): string {
+function statusText(state: TestState): ReactNode {
   switch (state.status) {
     case 'idle':
-      return `Takes up to a minute and uses up to ${MAX_DATA} on fast connections.`;
+      return `Takes up to a minute and ${MAX_DATA} of data`;
     case 'running':
       return state.phase ? PHASE_TEXT[state.phase] : 'Connecting…';
+    case 'paused':
+      return 'Paused';
     case 'done':
-      return `Measured at ${state.finishedAt!.toLocaleTimeString()}`;
-    case 'stopped':
-      return 'Test stopped.';
+      return (
+        <>
+          <Icon name="clock" /> Measured at <strong>{state.finishedAt!.toLocaleTimeString()}</strong>
+        </>
+      );
     case 'failed':
       return FAILURE_TEXT[state.failure!];
   }
@@ -61,8 +58,8 @@ function statusText(state: TestState): string {
 
 const speedText = (result?: SpeedResult) => (result ? Object.values(formatSpeed(result.mbps)).join(' ') : 'not measured');
 
-function summary({ download, upload, ping }: Results): string {
-  return `My ${SITE_NAME} speed test: ${speedText(download)} down, ${speedText(upload)} up${ping ? `, ${formatMs(ping.pingMs)} ms ping` : ''}.`;
+function shareText({ download, upload, ping }: Results): string {
+  return `My ${SITE_NAME} speed test: ${speedText(download)} down, ${speedText(upload)} up${ping ? `, ${formatMs(ping.pingMs)} ms latency` : ''}.`;
 }
 
 function save(results: Results, measuredAt?: Date) {
@@ -76,229 +73,243 @@ function save(results: Results, measuredAt?: Date) {
 const share = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 
 export function SpeedTest() {
-  const { state, start, stop } = useSpeedTest();
-  const { results, status } = state;
+  const { state, start, pause, resume } = useSpeedTest();
+  const [comparing, setComparing] = useState(false);
+  const { results, status, previous } = state;
   const running = status === 'running';
   const done = status === 'done';
-  const progressOf = (phase: Phase) => {
-    if (running && state.phase === phase) return state.progress;
-    return results[phase] ? 1 : undefined;
-  };
-  const startLabel = status === 'idle' ? 'Start test' : 'Test again';
+  const showComparison = comparing && done && previous;
 
   return (
-    <>
-      <div className="top">
-        <section aria-label="Your internet speed">
+    <motion.div className="dashboard" variants={cascade} initial="hidden" animate="shown">
+      <div className="results">
+        <motion.section variants={rise} aria-label="Your internet speed">
           <h2>Your Internet Speed</h2>
           <div className="headline">
-            <Speed label="Download" kind="down" result={results.download} progress={progressOf('download')} />
-            <Speed label="Upload" kind="up" result={results.upload} progress={progressOf('upload')} />
+            <Speed label="Download" kind="down" result={results.download} active={running && state.phase === 'download'} />
+            <Speed label="Upload" kind="up" result={results.upload} active={running && state.phase === 'upload'} />
             <div className="side">
-              <Latency
-                label="Latency"
-                testId="ping"
-                help="Median time for a reply. The arrows show it while downloading and uploading."
-                pick="pingMs"
-                results={results}
-              />
-              <Latency label="Jitter" testId="jitter" help="How much latency varies from one ping to the next." pick="jitterMs" results={results} />
+              <Latency label="Latency" testId="ping" pick="pingMs" results={results}>
+                Typical time for a reply when idle. The arrows show it while downloading and uploading.
+              </Latency>
+              <Latency label="Jitter" testId="jitter" pick="jitterMs" results={results}>
+                How much latency changes from one reply to the next.
+              </Latency>
               <Loss result={results.loss} />
             </div>
           </div>
 
           <div className="controls">
-            {running ? (
-              <button type="button" className="button" onClick={stop}>
-                <Icon name="stop" /> Stop test
-              </button>
+            {status === 'idle' ? (
+              <Press className="pill start" onClick={start}>
+                <Icon name="play" /> Start test
+              </Press>
             ) : (
-              <button type="button" className="button primary" onClick={start}>
-                <Icon name={status === 'idle' ? 'play' : 'retry'} /> {startLabel}
-              </button>
+              <>
+                {status === 'paused' ? (
+                  <Round icon="play" label="Resume test" onClick={resume} />
+                ) : (
+                  <Round icon="pause" label="Pause test" onClick={pause} disabled={!running} />
+                )}
+                <Round icon="retry" label="Test again" onClick={start} />
+              </>
             )}
-            <button
-              type="button"
-              className="icon-button"
-              disabled={!done}
-              onClick={() => share(`https://x.com/intent/post?text=${encodeURIComponent(summary(results))}`)}
-              aria-label="Share on X"
-              title="Share on X"
+            <Press
+              className="pill"
+              disabled={!done || !previous}
+              aria-expanded={Boolean(showComparison)}
+              onClick={() => setComparing(!comparing)}
+              title={previous || !done ? 'Compare with your previous test' : 'Run a second test to compare'}
             >
-              <b aria-hidden="true">𝕏</b>
-            </button>
-            <button
-              type="button"
-              className="icon-button"
+              <Icon name="compare" /> Compare
+            </Press>
+            <Round
+              icon="x"
+              label="Share on X"
+              disabled={!done}
+              onClick={() => share(`https://x.com/intent/post?text=${encodeURIComponent(shareText(results))}`)}
+            />
+            <Round
+              icon="facebook"
+              label={IS_LOCAL_SERVER ? 'Facebook sharing needs a public website' : 'Share on Facebook'}
               // Facebook shares a web address, so it needs a public one.
               disabled={!done || IS_LOCAL_SERVER}
               onClick={() => share(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(location.origin)}`)}
-              aria-label="Share on Facebook"
-              title={IS_LOCAL_SERVER ? 'Facebook sharing needs a public website' : 'Share on Facebook'}
-            >
-              <b aria-hidden="true">f</b>
-            </button>
-            <button
-              type="button"
-              className="icon-button"
-              disabled={!done}
-              onClick={() => save(results, state.finishedAt)}
-              aria-label="Download results"
-              title="Download results"
-            >
-              <Icon name="save" />
-            </button>
-            <p className={status === 'failed' ? 'status status-failed' : 'status'} role="status" data-status={status}>
-              {statusText(state)}
+            />
+            <Round icon="save" label="Download results" disabled={!done} onClick={() => save(results, state.finishedAt)} />
+            <p className={`status status-${status}`} role="status" data-status={status}>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={`${status}-${state.phase}`}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  {statusText(state)}
+                </motion.span>
+              </AnimatePresence>
             </p>
           </div>
-        </section>
-        <ServerLocation />
+          <Progress state={state} />
+          <AnimatePresence>
+            {showComparison && (
+              <motion.div
+                className="comparison"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.3, ease: 'easeOut' }}
+              >
+                <Compare now={summarise(results, state.finishedAt!)} before={previous} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.section>
+        <Quality results={results} done={done} />
       </div>
-
-      <Quality results={results} done={done} />
-
-      <div className="measurements">
-        <SizeMeasurements kind="download" groups={results.downloadSizes} />
-        <SizeMeasurements kind="upload" groups={results.uploadSizes} />
-        <section className="column">
-          <LatencyMeasurements unloaded={results.ping} download={results.downloadLatency} upload={results.uploadLatency} />
-          <LossMeasurement result={results.loss} />
-        </section>
+      <ServerLocation />
+      <SizeMeasurements kind="download" results={results} />
+      <SizeMeasurements kind="upload" results={results} />
+      <div className="stack">
+        <LatencyMeasurements results={results} />
+        <LossMeasurement result={results.loss} />
       </div>
-
       {IS_LOCAL_SERVER && (
-        <footer className="footer">
+        <p className="muted local-note">
           The test server runs on your own computer, so results show your computer’s speed, not your internet connection.
-        </footer>
+        </p>
       )}
-    </>
+    </motion.div>
   );
 }
 
-function Speed(props: { label: string; kind: 'down' | 'up'; result?: SpeedResult; progress?: number }) {
-  const { label, kind, result, progress } = props;
-  const speed = result && formatSpeed(result.mbps);
+type PressProps = React.ComponentProps<typeof motion.button>;
+
+function Press({ disabled, ...props }: PressProps) {
   return (
-    <div className={`speed speed-${kind}`}>
-      <h3>
-        {label} <Info>Average speed after the first moments of ramp-up.</Info>
-      </h3>
-      <p className="speed-value" data-testid={kind} data-mbps={result?.stoppedBy && result.mbps}>
-        {speed ? speed.value : <NoValue />} <span className="unit">{speed?.unit ?? 'Mbps'}</span>
-      </p>
-      <Bar progress={progress} />
-      <AreaChart series={result?.series ?? []} label={label} />
-      <p className="note" data-testid={`${kind}-note`}>
-        {result?.stoppedBy
-          ? `${formatBytes(result.bytes)} in ${(result.durationMs / 1000).toFixed(1)} s, ${STOP_TEXT[result.stoppedBy]}`
-          : result && `${formatBytes(result.bytes)} so far`}
-      </p>
+    <motion.button
+      type="button"
+      disabled={disabled}
+      {...(!disabled && { whileHover: { scale: 1.06 }, whileTap: { scale: 0.92 } })}
+      transition={SPRING}
+      {...props}
+    />
+  );
+}
+
+function Round({ icon, label, ...props }: PressProps & { icon: IconName; label: string }) {
+  return (
+    <Press className="round" aria-label={label} title={label} {...props}>
+      <Icon name={icon} />
+    </Press>
+  );
+}
+
+/** Purely visual: the status line already tells screen readers which phase is running. */
+function Progress({ state }: { state: TestState }) {
+  const order: Phase[] = ['ping', 'download', 'upload', 'loss'];
+  const at = state.phase ? (order.indexOf(state.phase) + state.progress) / order.length : 0;
+  return (
+    <div className="progress" aria-hidden="true">
+      <AnimatePresence>
+        {state.status === 'running' && (
+          <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: at }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: 'linear' }} />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-function Latency(props: { label: string; testId: string; help: string; pick: 'pingMs' | 'jitterMs'; results: Results }) {
-  const { label, testId, help, pick, results } = props;
-  const value = (r?: LatencyResult) => (r ? formatMs(r[pick]) : '–');
+function Speed({ label, kind, result, active }: { label: string; kind: 'down' | 'up'; result?: SpeedResult; active: boolean }) {
+  const final = result?.stoppedBy && result;
+  const note = final
+    ? `${formatBytes(final.bytes)} in ${(final.durationMs / 1000).toFixed(1)} s, ${STOP_TEXT[final.stoppedBy!]}`
+    : undefined;
+  // Keep one unit while the number glides, so it does not flicker between two.
+  const unit = result ? formatSpeed(result.mbps).unit : 'Mbps';
+  const inUnit = (mbps: number) => {
+    const scaled = unit === 'Gbps' ? mbps / 1000 : unit === 'kbps' ? mbps * 1000 : mbps;
+    return scaled.toFixed(unit === 'kbps' || scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2);
+  };
   return (
-    <div className="side-stat">
+    <div className={`speed speed-${kind}`} data-testid={kind} data-mbps={final?.mbps} data-note={note}>
       <h3>
-        {label} <Info>{help}</Info>
+        {label} <Info>{`Average speed once the transfer is up to full speed.${note ? ` This test: ${note}.` : ''}`}</Info>
       </h3>
-      <p className="side-value" data-testid={testId}>
-        {results.ping ? value(results.ping) : <NoValue />} <span className="unit">ms</span>
+      <p className="speed-value">
+        {result ? <GlidingNumber value={result.mbps} format={inUnit} /> : <NoValue active={active} />} <span className="unit">{unit}</span>
+      </p>
+      <AreaChart series={result?.series ?? []} label={label} final={Boolean(final)} />
+    </div>
+  );
+}
+
+function Latency(props: { label: string; testId: string; children: string; pick: 'pingMs' | 'jitterMs'; results: Results }) {
+  const { label, testId, children, pick, results } = props;
+  const value = results.ping?.[pick];
+  const loaded = (name: string, arrow: string, kind: string, ms?: number) => (
+    <span title={name}>
+      <span className={`arrow kind-${kind}`}>{arrow}</span>{' '}
+      {ms === undefined ? '–' : <GlidingNumber value={ms} format={formatMs} />} ms
+    </span>
+  );
+  return (
+    <div className="side-stat" data-testid={testId} data-value={value !== undefined ? formatMs(value) : undefined}>
+      <h3>
+        {label} <Info>{children}</Info>
+      </h3>
+      <p className="side-value">
+        {value === undefined ? <NoValue /> : <GlidingNumber value={value} format={formatMs} />} <span className="unit">ms</span>
       </p>
       <p className="loaded">
-        <span title="While downloading">
-          <b className="arrow-down">↓</b> {value(results.downloadLatency)} ms
-        </span>
-        <span title="While uploading">
-          <b className="arrow-up">↑</b> {value(results.uploadLatency)} ms
-        </span>
+        {loaded('While downloading', '↓', 'download', results.downloadLatency?.[pick])}
+        {loaded('While uploading', '↑', 'upload', results.uploadLatency?.[pick])}
       </p>
     </div>
   );
 }
 
 function Loss({ result }: { result?: LossResult }) {
-  // The worse direction is what people notice; the note shows both.
+  // The worse direction is what people notice; the card below shows both.
   const worst = result?.ok ? Math.max(result.downloadPercent, result.uploadPercent) : undefined;
   return (
-    <div className="side-stat">
+    <div
+      className="side-stat"
+      data-testid="loss"
+      data-value={result && (worst === undefined ? 'Unavailable' : formatPercent(worst))}
+      data-note={result && lossNote(result)}
+    >
       <h3>
         Packet Loss <Info>Share of small packets that never arrive, in the worse direction.</Info>
       </h3>
-      <p className={result && !result.ok ? 'side-value side-text' : 'side-value'} data-testid="loss">
-        {result && !result.ok ? 'Unavailable' : worst === undefined ? <NoValue /> : formatPercent(worst)}{' '}
-        {(!result || result.ok) && <span className="unit">%</span>}
-      </p>
-      <p className="note" data-testid="loss-note">
-        {result &&
-          (result.ok
-            ? `Download ${formatPercent(result.downloadPercent)}%, upload ${formatPercent(result.uploadPercent)}%`
-            : LOSS_REASON[result.reason])}
+      <p className="side-value">
+        {worst !== undefined ? (
+          <>
+            <GlidingNumber value={worst} format={formatPercent} /> <span className="unit">%</span>
+          </>
+        ) : result ? (
+          <span className="unavailable">Unavailable</span>
+        ) : (
+          <NoValue />
+        )}
       </p>
     </div>
   );
 }
 
-function Quality({ results, done }: { results: Results; done: boolean }) {
-  const { download, upload, ping, downloadLatency, uploadLatency, loss } = results;
-  const loaded = [downloadLatency?.pingMs, uploadLatency?.pingMs].filter((v) => v !== undefined);
-  const input = {
-    download: download?.mbps,
-    upload: upload?.mbps,
-    jitter: ping?.jitterMs,
-    loadedPing: loaded.length ? Math.max(...loaded) : undefined,
-    loss: loss?.ok ? Math.max(loss.downloadPercent, loss.uploadPercent) : undefined,
-  };
-  return (
-    <section className="quality">
-      <h2>
-        Network Quality Score <Info>Stars come from speed, latency under load, jitter and loss. The worst one decides.</Info>
-      </h2>
-      <ul className="panel">
-        {USES.map(({ use, name, icon }) => {
-          const stars = done ? qualityStars(use, input) : undefined;
-          return (
-            <li key={use}>
-              <Icon name={icon} />
-              <div>
-                {name}
-                {stars ? (
-                  <p className="stars" role="img" aria-label={`${stars} of 5 stars`}>
-                    <span>{'★'.repeat(stars)}</span>
-                    {'☆'.repeat(5 - stars)}
-                  </p>
-                ) : (
-                  <p className="note">{!done ? 'Shown after a test' : input.loss === undefined ? 'Needs packet loss' : 'Needs latency under load'}</p>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
-function NoValue() {
+function NoValue({ active = false }: { active?: boolean }) {
   return (
     <>
-      <span aria-hidden="true" className="no-value">
-        –
-      </span>
+      <motion.span
+        aria-hidden="true"
+        className="no-value"
+        animate={{ opacity: active ? [1, 0.25, 1] : 1 }}
+        transition={active ? { duration: 1.2, repeat: Infinity } : { duration: 0.2 }}
+      >
+        -
+      </motion.span>
       <span className="visually-hidden">Not measured</span>
     </>
-  );
-}
-
-/** Purely visual: the status line already tells screen readers which phase is running. */
-function Bar({ progress }: { progress?: number }) {
-  return (
-    <div className="bar" aria-hidden="true">
-      {progress !== undefined && progress < 1 && <div style={{ '--progress': progress } as CSSProperties} />}
-    </div>
   );
 }

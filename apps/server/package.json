@@ -1,0 +1,14 @@
+{
+  "name": "@speedtest/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@speedtest/shared": "^0.1.0",
+    "node-datachannel": "^0.33.7"
+  }
+}

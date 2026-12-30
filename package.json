@@ -1,0 +1,32 @@
+{
+  "name": "speedtest",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c cyan,magenta \"npm run dev -w @speedtest/server\" \"npm run dev -w @speedtest/web\"",
+    "dev:server": "npm run dev -w @speedtest/server",
+    "dev:web": "npm run dev -w @speedtest/web",
+    "build": "npm run build -w @speedtest/web",
+    "start": "concurrently -k -n server,web \"npm run start -w @speedtest/server\" \"npm run start -w @speedtest/web\"",
+    "test": "vitest run",
+    "typecheck": "concurrently -g \"npm:typecheck:*\"",
+    "typecheck:shared": "tsc -p packages/shared",
+    "typecheck:server": "tsc -p apps/server",
+    "typecheck:web": "tsc -p apps/web",
+    "check:accuracy": "node scripts/check-accuracy.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "concurrently": "^10.1.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

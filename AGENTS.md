@@ -1,0 +1,68 @@
+# AGENTS.md
+
+Guidance for anyone (human or AI) working in this repo.
+Feature-by-feature documentation lives in [prompts/README.md](prompts/README.md).
+
+## What this is
+
+A Cloudflare-style internet speed test: download, upload, ping, jitter and packet loss.
+It will become a public website. For now it runs locally only.
+
+## Decisions already made (do not reverse without asking the owner)
+
+| Topic | Decision |
+|---|---|
+| Audience | Public website, later |
+| Hosting | Local now; VPS or containers later (packet loss needs UDP) |
+| Web | Next.js + TypeScript |
+| Test server | Standalone Node server, never Next.js route handlers |
+| Packet loss | WebRTC data channel straight to our server, not a TURN loopback |
+| Test length | Adaptive: stop when stable, at 10 s, or at 1 GB per direction |
+| Look | Data-focused dashboard like Cloudflare's, with our own branding |
+
+Out of scope for v1: live charts, latency under load, quality scores, history,
+sharing, accounts, a database.
+
+## Layout
+
+- `apps/web`: Next.js dashboard. The test engine (`lib/engine`) runs in the browser.
+- `apps/server`: HTTP and WebRTC test server.
+- `packages/shared`: settings (`config.ts`), result maths (`stats.ts`), wire types (`protocol.ts`).
+- `scripts/check-accuracy.ts`: runs the real app in Chrome under known network limits.
+- `prompts/README.md`: every feature, step by step.
+
+## Commands (run from the repo root, Node 24+)
+
+| Command | Purpose |
+|---|---|
+| `npm install` | Install everything |
+| `npm run dev` | Web on http://localhost:3000, test server on http://127.0.0.1:4000 |
+| `npm test` | Unit and server tests |
+| `npm run typecheck` | Type-check all three packages |
+| `npm run build` | Production build of the web app |
+| `npm run check:accuracy` | Accuracy check; needs Chrome and `npm run dev` running |
+
+## Rules
+
+- Node runs the TypeScript directly. Use `.ts` in relative imports and only erasable
+  syntax (no enums, no parameter properties).
+- All tunable test numbers belong in `packages/shared/src/config.ts`.
+- Result maths stays pure and in `stats.ts`, with unit tests.
+- Speeds are megabits per second, decimal (1 Mbps = 1,000,000 bits/s).
+- Upload speed comes from bytes the **server received**, with server timestamps.
+  Never use bytes the browser says it sent; those include local buffers.
+- Test payloads are random so nothing on the path can compress them.
+- Keep the test server on HTTP/1.1. HTTP/2 would put the parallel streams on one TCP connection.
+- Browsers allow 6 HTTP/1.1 connections per host. Streams plus the stats poll must stay under that.
+- Avoid custom request headers to the test server: they trigger CORS preflights.
+- If a measurement cannot be made, show why. Never show 0 or 100% as a stand-in.
+- When a feature changes, update `prompts/README.md` in the same change.
+
+## Git workflow
+
+1. Branch from `main` for every feature: `feat/<name>` (or `fix/`, `docs/`).
+2. Build the feature and update `prompts/README.md`.
+3. Run `npm test`, `npm run typecheck`, and any check the feature needs. All must pass.
+4. Merge into `main` with `git merge --no-ff`, then push both to GitHub once a remote exists.
+
+Never merge with failing tests. Never commit `.env` files.

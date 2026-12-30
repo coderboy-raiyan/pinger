@@ -9,6 +9,7 @@
   --down: light-dark(#d2650a, #f6821f);
   --up: light-dark(#8b4fd1, #d8b4fe);
   --latency: light-dark(#2468c9, #82b6ff);
+  --loss: light-dark(#1b8a4b, #4ec07a);
   --star: light-dark(#e07212, #f6821f);
   --good: light-dark(#1b8a4b, #22894a);
   --bad: light-dark(#d92d2d, #e7000b);
@@ -190,6 +191,85 @@ small {
   flex-direction: column;
   grid-column: span 2;
 }
+/* The blurred cover over the results before the first test. */
+.gated {
+  position: relative;
+  display: flex;
+  flex: 1;
+}
+.gated-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.gated-content[inert] {
+  overflow: hidden;
+}
+.gate {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 16px;
+  border-radius: 6px;
+  background: radial-gradient(ellipse at center, var(--raised) 35%, color-mix(in srgb, var(--bg) 50%, transparent));
+  backdrop-filter: blur(8px);
+}
+.gate p {
+  max-width: 46ch;
+  line-height: 1.5;
+}
+.gate-start {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: var(--bg);
+  text-transform: uppercase;
+}
+.gate-start:focus-visible {
+  border-radius: 50%;
+  outline-offset: 4px;
+}
+.gate-start .icon {
+  width: 50px;
+  height: 50px;
+  stroke-width: 0.6;
+}
+/* A turning ring: a coloured disc behind a slightly smaller one. */
+.gate-start::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(#f6821f, #8d1eb1 45%, #d9d9d9 72%, #f6821f);
+  mask: radial-gradient(closest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px));
+  content: '';
+}
+
+.gate-start:disabled {
+  cursor: wait;
+}
+.gate-start:disabled::before {
+  background: conic-gradient(var(--line), var(--muted), var(--line));
+}
+
+.measurements {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  gap: inherit;
+}
+
 .panel {
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -323,14 +403,12 @@ small {
 .side-value .unit {
   margin-left: -0.3em;
 }
-.no-value ~ .unit {
-  margin-left: 0;
-}
 .unavailable {
   font-size: 18px;
 }
 .loaded {
   display: flex;
+  min-height: 20px;
   justify-content: space-between;
   padding-right: 8px;
   font-weight: 700;
@@ -345,6 +423,8 @@ small {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  /* The height of the progress bar with its label, so nothing below moves when they go. */
+  min-height: 42px;
   margin-top: 28px;
 }
 .round,
@@ -370,25 +450,35 @@ small {
 .pill:focus-visible {
   border-radius: 19px;
 }
-.start,
-.start:hover:enabled {
-  border-color: var(--down);
-  background: var(--down);
-  color: #0f0f0f;
-  font-weight: 700;
-}
-.start .icon {
-  fill: currentColor;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .status {
   margin-left: auto;
   color: var(--muted);
   font-size: 13px;
 }
-.status > span {
+.status-running,
+.status-paused {
+  flex: 1;
+  margin-left: 6px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.status p > span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  color: var(--accent);
+}
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--line);
+  border-top-color: currentColor;
+  border-radius: 50%;
 }
 .status .icon {
   width: 15px;
@@ -398,13 +488,34 @@ small {
   color: var(--error);
 }
 .progress {
-  height: 2px;
-  margin-top: 10px;
+  display: flex;
+  height: 18px;
+  margin-top: 4px;
 }
-.progress > div {
-  height: 100%;
-  background: linear-gradient(90deg, var(--down), var(--up));
-  transform-origin: left;
+.progress > span {
+  flex: 1;
+  min-width: 0;
+  background: var(--accent);
+  clip-path: polygon(0 0, calc(100% - 3px) 0, 100% 50%, calc(100% - 3px) 100%, 0 100%, 3px 50%);
+}
+.progress > .segment-later {
+  background: var(--line);
+}
+.progress > .segment-next,
+.progress > .segment-current {
+  opacity: 0.25;
+}
+.phase-ping {
+  --accent: var(--latency);
+}
+.phase-download {
+  --accent: var(--down);
+}
+.phase-upload {
+  --accent: var(--up);
+}
+.phase-loss {
+  --accent: var(--loss);
 }
 .comparison {
   overflow: hidden;
@@ -496,6 +607,25 @@ thead th {
   overflow: hidden;
   border-radius: 6px;
   background: var(--raised);
+}
+.map[data-loading]::after,
+.skeleton {
+  background: linear-gradient(90deg, var(--raised) 35%, var(--line) 50%, var(--raised) 65%) 100% 0 / 300% 100%;
+}
+.map[data-loading] {
+  position: relative;
+}
+.map[data-loading]::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.skeleton {
+  display: inline-block;
+  width: 110px;
+  height: 0.9em;
+  border-radius: 1em;
+  vertical-align: -0.1em;
 }
 .map-failed {
   display: grid;
@@ -749,7 +879,72 @@ thead th {
   list-style: disc;
 }
 
+/* Endless loops are plain CSS, so they cost the page as little as possible during a test. */
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: turn 0.8s linear infinite;
+  }
+  .gate-start::before {
+    animation: turn 1.25s linear infinite;
+  }
+  .waiting,
+  .status-running .segment-current {
+    animation: pulse 1s ease-in-out infinite;
+  }
+  .stars-waiting .icon {
+    animation: scan 1.2s ease-in-out infinite;
+  }
+  .stars-waiting > :nth-child(2) .icon {
+    animation-delay: 0.1s;
+  }
+  .stars-waiting > :nth-child(3) .icon {
+    animation-delay: 0.2s;
+  }
+  .stars-waiting > :nth-child(4) .icon {
+    animation-delay: 0.3s;
+  }
+  .stars-waiting > :nth-child(5) .icon {
+    animation-delay: 0.4s;
+  }
+  .map[data-loading]::after,
+  .skeleton {
+    animation: shimmer 2s linear infinite;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes scan {
+  0%,
+  15%,
+  100% {
+    color: var(--line);
+  }
+  7.5% {
+    color: var(--muted);
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: 0 0;
+  }
+}
+
 @media (max-width: 1000px) {
+  .measurements {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .dashboard {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -770,8 +965,15 @@ thead th {
     gap: 0 16px;
   }
   .status {
+    flex: none;
     width: 100%;
     margin: 6px 0 0;
+  }
+  .gate {
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-top: 72px;
+    text-align: center;
   }
   .quality ul {
     flex-direction: column;

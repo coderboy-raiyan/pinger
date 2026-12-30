@@ -20,10 +20,10 @@ It will become a public website. For now it runs locally only.
 | Test server | Standalone Node server, never Next.js route handlers |
 | Packet loss | WebRTC data channel straight to our server, not a TURN loopback |
 | Test length | Adaptive: stop when stable, at 10 s, or at 1 GB per direction |
-| Look | Data-focused dashboard like Cloudflare's, with our own branding |
+| Look | Dark dashboard laid out like Cloudflare's, with our own name and logo; light theme optional |
+| Outside services | OpenStreetMap map tiles and GeoJS IP lookup, called from the browser |
 
-Out of scope for v1: live charts, latency under load, quality scores, history,
-sharing, accounts, a database.
+Out of scope for v1: history, comparing results, translations, accounts, a database.
 
 ## Layout
 
@@ -55,7 +55,8 @@ sharing, accounts, a database.
   Never use bytes the browser says it sent; those include local buffers.
 - Test payloads are random so nothing on the path can compress them.
 - Keep the test server on HTTP/1.1. HTTP/2 would put the parallel streams on one TCP connection.
-- Browsers allow 6 HTTP/1.1 connections per host. Streams plus the stats poll must stay under that.
+- Browsers allow 6 HTTP/1.1 connections per host. Four streams, the stats poll
+  and the latency probe use all 6 during upload, so do not add another.
 - Avoid custom request headers to the test server: they trigger CORS preflights.
 - If a measurement cannot be made, show why. Never show 0 or 100% as a stand-in.
 - When you add a feature, add `prompts/<feature-name>.md` and a row in `prompts/README.md`.

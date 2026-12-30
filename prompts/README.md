@@ -16,7 +16,13 @@ Read [AGENTS.md](../AGENTS.md) first for project decisions and rules.
 | 8 | [Adaptive test length](adaptive-test-length.md) | Ends download and upload as soon as the result is good enough | On main |
 | 9 | [Dashboard](dashboard.md) | The web page that runs a test and shows the results | On main |
 | 10 | [Accuracy check](accuracy-check.md) | Compares the app's results with known network conditions | On main |
-| 11 | [Prepare for launch](prepare-for-launch.md) | Make Pinger ready for a public server | Not built yet |
+| 11 | [Speed charts](speed-charts.md) | Speed over time for download and upload | On main |
+| 12 | [Measurements by size](measurements-by-size.md) | Times single requests of fixed sizes and plots each one | On main |
+| 13 | [Latency under load](latency-under-load.md) | Ping and jitter while downloading and uploading | On main |
+| 14 | [Network quality score](network-quality-score.md) | Stars for streaming, gaming and video calls | On main |
+| 15 | [Server location](server-location.md) | Map, provider and IP address | On main |
+| 16 | [Share and save results](share-and-save-results.md) | Post a result or download it as a file | On main |
+| 17 | [Prepare for launch](prepare-for-launch.md) | Make Pinger ready for a public server | Not built yet |
 
 "On main" means the code is merged. "Not built yet" means it is only planned.
 

@@ -10,6 +10,8 @@ export interface TestState {
   progress: number;
   results: Results;
   failure?: FailureCode;
+  /** When the last test finished. */
+  finishedAt?: Date;
 }
 
 export function useSpeedTest() {
@@ -28,18 +30,18 @@ export function useSpeedTest() {
       const results = await runSpeedTest(TEST_SERVER_URL, run.signal, (update) => {
         if (isCurrent()) setState({ status: 'running', ...update });
       });
-      if (isCurrent()) setState({ status: 'done', progress: 1, results });
+      if (isCurrent()) setState({ status: 'done', progress: 1, results, finishedAt: new Date() });
     } catch (error) {
       if (!isCurrent()) return;
       if (!(error instanceof SpeedTestError)) console.error(error);
       const failure = error instanceof SpeedTestError ? error.code : 'interrupted';
-      setState((s) => ({ status: 'failed', progress: 0, results: finishedOnly(s.results), failure }));
+      setState((s) => ({ status: 'failed', progress: 0, results: finishedOnly(s.results, s.phase), failure }));
     }
   }, []);
 
   const stop = useCallback(() => {
     current.current?.abort();
-    setState((s) => ({ status: 'stopped', progress: 0, results: finishedOnly(s.results) }));
+    setState((s) => ({ status: 'stopped', progress: 0, results: finishedOnly(s.results, s.phase) }));
   }, []);
 
   useEffect(() => () => current.current?.abort(), []);
@@ -48,9 +50,11 @@ export function useSpeedTest() {
 }
 
 /** Drops a speed that was still being measured, so a partial number never looks final. */
-function finishedOnly({ ping, download, upload, loss }: Results): Results {
+function finishedOnly(results: Results, phase?: Phase): Results {
+  const { ping, download, upload, loss, ...measurements } = results;
   return {
-    ...(download && ping && { ping }),
+    ...measurements,
+    ...(phase !== 'ping' && ping && { ping }),
     ...(download?.stoppedBy && { download }),
     ...(upload?.stoppedBy && { upload }),
     ...(loss && { loss }),

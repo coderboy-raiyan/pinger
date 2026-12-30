@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isStable, jitter, lossPercent, median, nextRequestBytes, PacketCounter, throughputMbps, TEST_CONFIG, type Sample } from '../src/index.ts';
+import { isStable, jitter, lossPercent, median, nextRequestBytes, PacketCounter, percentile, qualityStars, throughputMbps, TEST_CONFIG, type Sample } from '../src/index.ts';
 
 /** Builds samples every 100 ms from a speed (Mbps) at each moment. */
 function run(ms: number, mbpsAt: (t: number) => number, t0 = 5000): Sample[] {
@@ -74,5 +74,27 @@ describe('PacketCounter', () => {
     const counter = new PacketCounter();
     for (const seq of [0, 1, 3, 3, 2, 7, 5000]) counter.add(seq);
     expect([counter.received, counter.expected]).toEqual([5, 8]);
+  });
+});
+
+describe('percentile', () => {
+  it('interpolates and ignores order', () => {
+    expect(percentile([30, 10, 20, 40, 50], 50)).toBe(30);
+    expect(percentile([0, 10], 90)).toBe(9);
+    expect(percentile([7], 25)).toBe(7);
+    expect(percentile([], 90)).toBeNaN();
+  });
+});
+
+describe('qualityStars', () => {
+  const perfect = { download: 500, upload: 100, loadedPing: 10, jitter: 1, loss: 0 };
+  it('is as good as the worst measurement', () => {
+    expect(qualityStars('videoCalls', perfect)).toBe(5);
+    expect(qualityStars('videoCalls', { ...perfect, loss: 35 })).toBe(1);
+    expect(qualityStars('gaming', { ...perfect, jitter: 20 })).toBe(3);
+  });
+  it('gives no score when a needed measurement is missing', () => {
+    expect(qualityStars('gaming', { ...perfect, loss: undefined })).toBeUndefined();
+    expect(qualityStars('streaming', { ...perfect, upload: undefined })).toBe(5);
   });
 });

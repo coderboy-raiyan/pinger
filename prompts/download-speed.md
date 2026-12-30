@@ -10,6 +10,9 @@ How fast data travels from the server to the browser, in Mbps.
 
 ## How it works
 
+This is the large number on the page. [Requests of fixed sizes](measurements-by-size.md) run just before it
+and count towards the same 1 GB allowance.
+
 1. Four requests to `GET /session/:id/download?bytes=N` run at once. When one finishes,
    the next one starts.
 2. The first requests ask for 250 kB. Later ones are sized to last about 3 s at the speed just seen,

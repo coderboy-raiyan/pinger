@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { TEST_CONFIG, type SdpMessage, type ServerErrorCode, type SessionResponse, type UploadStats } from '@speedtest/shared';
+import { TEST_CONFIG, type InfoResponse, type SdpMessage, type ServerErrorCode, type SessionResponse, type UploadStats } from '@speedtest/shared';
 import { answerLossTest, type RtcOptions } from './loss.ts';
 import { SessionStore, type Session } from './sessions.ts';
 
@@ -9,6 +9,8 @@ export interface AppOptions {
   webOrigins: string[];
   maxSessions: number;
   rtc?: RtcOptions;
+  /** Where this server is, for the map. */
+  location?: InfoResponse['location'];
 }
 
 const MAX_SDP_BYTES = 64 * 1024;
@@ -43,6 +45,15 @@ export function createTestServer(options: AppOptions): Server {
       res.setHeader('Content-Type', 'text/plain');
       res.end('ok');
       return;
+    }
+    if (req.method === 'GET' && root === 'info' && !id) {
+      // An IPv4 visitor on a dual-stack socket shows up as ::ffff:1.2.3.4.
+      const ip = (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
+      return json(res, {
+        ip,
+        family: ip.includes(':') ? 'IPv6' : 'IPv4',
+        ...(options.location && { location: options.location }),
+      } satisfies InfoResponse);
     }
     if (root !== 'session') return fail(res, 404, 'not-found');
 

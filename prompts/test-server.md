@@ -17,6 +17,7 @@ Each test run gets a **session**. The browser asks for one, uses it, and then en
 |---|---|
 | `GET /ping` | Tiny reply for [measuring round trips](ping-and-jitter.md) |
 | `GET /health` | For uptime checks |
+| `GET /info` | The address the server sees, and [where the server is](server-location.md) |
 | `POST /session` | Starts a session and returns its `id` |
 | `GET /session/:id/download?bytes=N` | [Sends exactly N random bytes](download-speed.md) |
 | `POST /session/:id/upload` | [Receives data and counts it](upload-speed.md) |
@@ -55,6 +56,7 @@ Settings are environment variables:
 | `PORT` | `4000` | HTTP port |
 | `WEB_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Sites allowed to use the server, separated by commas |
 | `MAX_SESSIONS` | `4` | Sessions at once |
+| `SERVER_CITY`, `SERVER_LAT`, `SERVER_LON` | none | Where the server is, for the map. Set all three |
 | `RTC_PORT_MIN`, `RTC_PORT_MAX` | any | UDP port range for packet loss |
 | `RTC_ICE_SERVERS` | none | STUN servers, needed only if the server is behind NAT (a router that hides its address) |
 

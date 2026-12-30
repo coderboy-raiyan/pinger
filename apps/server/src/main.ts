@@ -6,7 +6,14 @@ const port = Number(env.PORT ?? 4000);
 
 const list = (value: string) => value.split(',').map((item) => item.trim()).filter(Boolean);
 
+const { SERVER_CITY, SERVER_LAT, SERVER_LON } = env;
+const location =
+  SERVER_CITY && Number.isFinite(Number(SERVER_LAT || NaN)) && Number.isFinite(Number(SERVER_LON || NaN))
+    ? { city: SERVER_CITY, latitude: Number(SERVER_LAT), longitude: Number(SERVER_LON) }
+    : undefined;
+
 const server = createTestServer({
+  ...(location && { location }),
   webOrigins: list(env.WEB_ORIGINS ?? 'http://localhost:3000,http://127.0.0.1:3000'),
   maxSessions: Number(env.MAX_SESSIONS ?? 4),
   rtc: {

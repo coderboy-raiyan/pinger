@@ -38,7 +38,7 @@ If the page is served from another address, add it to the server's `WEB_ORIGINS`
 
 ## Files
 
-`apps/web/app/`, `apps/web/components/speed-test.tsx`, and `use-speed-test.ts`, `format.ts`, `site.ts` in `apps/web/lib/`
+`apps/web/app/`, `speed-test.tsx`, `theme-toggle.tsx` and `icons.tsx` in `apps/web/components/`, and `use-speed-test.ts`, `format.ts`, `site.ts` in `apps/web/lib/`
 
 ## Check it
 

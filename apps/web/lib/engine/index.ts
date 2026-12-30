@@ -1,7 +1,7 @@
 import type { SessionResponse } from '@speedtest/shared';
-import { measureLatency } from './latency.ts';
+import { measureLatency, probeLatency } from './latency.ts';
 import { measureLoss } from './loss.ts';
-import { measureDownload, measureUpload } from './throughput.ts';
+import { measureDownload, measureSizes, measureUpload, type Direction } from './throughput.ts';
 import { SpeedTestError, type Results, type Update } from './types.ts';
 
 export * from './types.ts';
@@ -17,19 +17,41 @@ export async function runSpeedTest(server: string, signal: AbortSignal, onUpdate
   globalThis.addEventListener?.('pagehide', end);
 
   const results: Results = {};
+  /** Fixed sizes first, then the sustained measurement with pings running beside it. */
+  async function speedPhase(phase: Direction) {
+    const sizesShare = 0.4;
+    onUpdate({ phase, progress: 0, results: { ...results } });
+    const sizes = await measureSizes(session, phase, signal, (progress, groups) =>
+      onUpdate({ phase, progress: progress * sizesShare, results: { ...results, [`${phase}Sizes`]: groups } }),
+    );
+    results[`${phase}Sizes`] = sizes.groups;
+
+    const probe = probeLatency(server, signal);
+    try {
+      const measure = phase === 'download' ? measureDownload : measureUpload;
+      results[phase] = await measure(
+        session,
+        signal,
+        (progress, speed) =>
+          onUpdate({ phase, progress: sizesShare + progress * (1 - sizesShare), results: { ...results, [phase]: speed } }),
+        sizes.usedBytes,
+      );
+    } finally {
+      const latency = await probe.stop();
+      if (latency) results[`${phase}Latency`] = latency;
+    }
+  }
+
   try {
+    // Room for every request, so ping timings are not dropped from the browser's log.
+    performance.clearResourceTimings?.();
+    performance.setResourceTimingBufferSize?.(2000);
     onUpdate({ phase: 'ping', progress: 0, results: { ...results } });
     results.ping = await measureLatency(server, signal, (progress, ping) =>
       onUpdate({ phase: 'ping', progress, results: { ...results, ping } }),
     );
-    onUpdate({ phase: 'download', progress: 0, results: { ...results } });
-    results.download = await measureDownload(session, signal, (progress, download) =>
-      onUpdate({ phase: 'download', progress, results: { ...results, download } }),
-    );
-    onUpdate({ phase: 'upload', progress: 0, results: { ...results } });
-    results.upload = await measureUpload(session, signal, (progress, upload) =>
-      onUpdate({ phase: 'upload', progress, results: { ...results, upload } }),
-    );
+    await speedPhase('download');
+    await speedPhase('upload');
     onUpdate({ phase: 'loss', progress: 0, results: { ...results } });
     results.loss = await measureLoss(session, signal, (progress) =>
       onUpdate({ phase: 'loss', progress, results: { ...results } }),

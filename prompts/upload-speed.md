@@ -18,8 +18,8 @@ How fast data travels from the browser to the server, in Mbps.
 4. Speed is worked out from those answers, leaving out the warm-up.
 
 Only the server's count is used, because data the browser calls "sent" may still be waiting
-inside your own computer. Four uploads and one progress request fit inside the 6 connections
-a browser allows per server.
+inside your own computer. Four uploads, one progress request and one [ping](latency-under-load.md)
+use all 6 connections a browser allows per server.
 
 The server refuses a request that does not say its size, or that would pass the 1 GB session limit.
 

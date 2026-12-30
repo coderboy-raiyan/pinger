@@ -1,10 +1,11 @@
 'use client';
 
+import { Icon } from './icons.tsx';
+
 export function ThemeToggle() {
   const toggle = () => {
     const root = document.documentElement;
-    const isDark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-    root.dataset.theme = isDark ? 'light' : 'dark';
+    root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
     try {
       localStorage.setItem('theme', root.dataset.theme);
     } catch {
@@ -12,8 +13,8 @@ export function ThemeToggle() {
     }
   };
   return (
-    <button type="button" className="quiet-button" onClick={toggle}>
-      Switch theme
+    <button type="button" className="icon-button plain" onClick={toggle} aria-label="Switch theme" title="Switch theme">
+      <Icon name="moon" />
     </button>
   );
 }

@@ -4,25 +4,31 @@ The web page, branded Pinger, that runs a test and shows the results.
 
 ## Prompt
 
-> Build a data-focused speed test dashboard in Next.js for the engine, with our own branding (Pinger).
-> Show large download and upload numbers, with ping, jitter and packet loss below. Include start, stop
-> and test again, progress per phase, light and dark themes, and a phone layout. Say how much data a
-> test may use before it starts. Explain every failure in plain words.
+> Build a dark, data-focused speed test dashboard in Next.js, laid out like Cloudflare's but with our own
+> name and logo (Pinger). Show large download and upload numbers with charts, then latency, jitter and packet
+> loss, a server location panel, quality scores, and cards for every measurement. Use orange for download,
+> purple for upload and blue for latency. Include start, stop and test again, a light theme and a phone layout.
+> Say how much data a test may use before it starts. Explain every failure in plain words.
 
 ## How it works
 
 - The test starts only when the visitor presses **Start test**, because it can use up to 2 GB.
   The same button becomes **Stop test**, then **Test again**.
-- Ping, jitter and the two speeds update while they are measured. A status line says what is
-  happening, and each result has its own progress bar.
-- Stopping or failing keeps finished results and drops a speed that was still being measured.
-  (Ping and jitter are also dropped if this happens before the first download reading.)
+- Results appear while they are measured, with a progress bar for download and upload.
+  A status line says what is happening, then when the test finished.
+- Stopping or failing keeps finished results and drops a number that was still being measured.
 - Each finished speed shows how much data it used, how long it took and why it ended.
-- Speeds of 1,000 Mbps or more are shown in Gbps.
+- Speeds below 1 Mbps are shown in kbps, and from 1,000 Mbps in Gbps.
 - Packet loss shows the worse direction in large type, with both directions underneath.
   When it cannot be measured, it shows "Unavailable" and the reason.
-- The theme follows the system until the visitor presses **Switch theme**; the choice is remembered.
+- The page is dark until the visitor presses **Switch theme**; the choice is remembered.
+- Small "i" marks explain each number.
 - While the test server is local, a note says results show the computer, not the internet connection.
+
+The other parts of the page have their own documents: [speed charts](speed-charts.md),
+[measurements by size](measurements-by-size.md), [latency under load](latency-under-load.md),
+[network quality score](network-quality-score.md), [server location](server-location.md) and
+[share and save results](share-and-save-results.md).
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -32,7 +38,7 @@ If the page is served from another address, add it to the server's `WEB_ORIGINS`
 
 ## Files
 
-`apps/web/app/`, `apps/web/components/`, and `use-speed-test.ts`, `format.ts`, `site.ts` in `apps/web/lib/`
+`apps/web/app/`, `apps/web/components/speed-test.tsx`, and `use-speed-test.ts`, `format.ts`, `site.ts` in `apps/web/lib/`
 
 ## Check it
 

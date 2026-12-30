@@ -1,12 +1,65 @@
-import { isStable, nextRequestBytes, TEST_CONFIG, throughputMbps, type Sample, type UploadStats } from '@speedtest/shared';
-import type { SpeedResult } from './types.ts';
+import { isStable, median, nextRequestBytes, TEST_CONFIG, throughputMbps, toMbps, type Sample, type UploadStats } from '@speedtest/shared';
+import type { SizeGroup, SpeedResult } from './types.ts';
 import { request, sleep } from './util.ts';
 
 type OnProgress = (progress: number, result?: SpeedResult) => void;
 
-export function measureDownload(session: string, signal: AbortSignal, onProgress: OnProgress): Promise<SpeedResult> {
+export type Direction = 'download' | 'upload';
+
+/**
+ * Times single requests of fixed sizes, one after another. These include the round trip,
+ * so small sizes read lower than the headline speed, as short transfers really are.
+ */
+export async function measureSizes(
+  session: string,
+  direction: Direction,
+  signal: AbortSignal,
+  onProgress: (progress: number, groups: SizeGroup[]) => void,
+): Promise<{ groups: SizeGroup[]; usedBytes: number }> {
+  const { steps, maxDurationMs, slowRequestMs } = TEST_CONFIG.sizes;
+  const outOfTime = AbortSignal.timeout(maxDurationMs);
+  const stop = AbortSignal.any([signal, outOfTime]);
+  const payload = direction === 'upload' ? randomBlob(Math.max(...steps.map((s) => s.bytes))) : undefined;
+  const groups: SizeGroup[] = steps.map((s) => ({ bytes: s.bytes, planned: s.count, mbps: [] }));
+  const startedAt = performance.now();
+  let usedBytes = 0;
+
+  try {
+    for (const group of groups) {
+      const times: number[] = [];
+      for (let i = 0; i < group.planned; i++) {
+        stop.throwIfAborted();
+        usedBytes += group.bytes;
+        const sentAt = performance.now();
+        if (payload) {
+          // The reply only comes once the server has received every byte.
+          await request(`${session}/upload`, { method: 'POST', body: payload.slice(0, group.bytes), signal: stop });
+        } else {
+          await (await request(`${session}/download?bytes=${group.bytes}`, { signal: stop })).arrayBuffer();
+        }
+        const ms = performance.now() - sentAt;
+        times.push(ms);
+        group.mbps.push(toMbps(group.bytes, ms));
+        onProgress(Math.min(1, (performance.now() - startedAt) / maxDurationMs), structuredClone(groups));
+      }
+      if (median(times) > slowRequestMs) break;
+    }
+  } catch (error) {
+    signal.throwIfAborted();
+    if (!outOfTime.aborted) throw error;
+  }
+  return { groups, usedBytes };
+}
+
+export function measureDownload(
+  session: string,
+  signal: AbortSignal,
+  onProgress: OnProgress,
+  usedBytes = 0,
+): Promise<SpeedResult> {
   let received = 0;
   return measure({
+    usedBytes,
     signal,
     onProgress,
     sample: () => ({ t: performance.now(), bytes: received }),
@@ -18,9 +71,15 @@ export function measureDownload(session: string, signal: AbortSignal, onProgress
   });
 }
 
-export function measureUpload(session: string, signal: AbortSignal, onProgress: OnProgress): Promise<SpeedResult> {
+export function measureUpload(
+  session: string,
+  signal: AbortSignal,
+  onProgress: OnProgress,
+  usedBytes = 0,
+): Promise<SpeedResult> {
   const payload = randomBlob(TEST_CONFIG.throughput.maxRequestBytes);
   return measure({
+    usedBytes,
     signal,
     onProgress,
     // The server's count and clock. What the browser reports as sent may still sit in local buffers.
@@ -32,6 +91,8 @@ export function measureUpload(session: string, signal: AbortSignal, onProgress: 
 }
 
 interface Measurement {
+  /** Bytes of this direction's allowance already spent. */
+  usedBytes: number;
   signal: AbortSignal;
   onProgress: OnProgress;
   /** Total bytes so far, with a timestamp. */
@@ -41,12 +102,12 @@ interface Measurement {
 }
 
 /** Keeps several transfers running until the speed is stable, time is up, or the data cap is reached. */
-async function measure({ signal, onProgress, sample, transfer }: Measurement): Promise<SpeedResult> {
+async function measure({ usedBytes, signal, onProgress, sample, transfer }: Measurement): Promise<SpeedResult> {
   const { streams, maxBytes, maxDurationMs, minRequestBytes, sampleIntervalMs } = TEST_CONFIG.throughput;
   const finished = new AbortController();
   const stop = AbortSignal.any([signal, finished.signal]);
 
-  let budget = maxBytes;
+  let budget = maxBytes - usedBytes;
   const runStream = async () => {
     let size: number = minRequestBytes;
     while (budget > 0) {
@@ -79,6 +140,10 @@ async function measure({ signal, onProgress, sample, transfer }: Measurement): P
         mbps: throughputMbps(samples),
         bytes,
         durationMs: samples.at(-1)!.t - samples[0]!.t,
+        series: samples.slice(1).flatMap((s, i) => {
+          const mbps = toMbps(s.bytes - samples[i]!.bytes, s.t - samples[i]!.t);
+          return Number.isFinite(mbps) ? [{ t: s.t - samples[0]!.t, mbps }] : [];
+        }),
         ...(stoppedBy && { stoppedBy }),
       };
       if (stoppedBy) {

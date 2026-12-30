@@ -16,6 +16,8 @@ Call `runSpeedTest(server, signal, onUpdate)`. Then:
 2. It measures [ping and jitter](ping-and-jitter.md), [download](download-speed.md),
    [upload](upload-speed.md) and [packet loss](packet-loss.md), one at a time so they do not
    disturb each other.
+   Each speed phase first sends [fixed-size requests](measurements-by-size.md), then measures the
+   sustained speed with [pings running beside it](latency-under-load.md).
 3. It calls `onUpdate` with the current phase, its progress from 0 to 1, and the results so far.
 4. It returns the results and closes the session. The session is also closed on stop, on error,
    and when the page is closed.

@@ -75,3 +75,33 @@ export function nextRequestBytes(previousBytes: number, previousMs: number): num
 export function lossPercent(expected: number, received: number): number {
   return expected >= TEST_CONFIG.packetLoss.minPackets ? ((expected - received) / expected) * 100 : NaN;
 }
+
+/** The value below which p percent of the values fall, interpolated. NaN if there are none. */
+export function percentile(values: readonly number[], p: number): number {
+  if (values.length === 0) return NaN;
+  const sorted = [...values].sort((a, b) => a - b);
+  const at = ((sorted.length - 1) * p) / 100;
+  const low = Math.floor(at);
+  const high = Math.ceil(at);
+  return sorted[low]! + (sorted[high]! - sorted[low]!) * (at - low);
+}
+
+export type QualityUse = keyof typeof TEST_CONFIG.quality;
+export type QualityInput = Partial<Record<'download' | 'upload' | 'loadedPing' | 'jitter' | 'loss', number>>;
+
+/** For these, a smaller number is better. */
+const LOWER_IS_BETTER = new Set(['loadedPing', 'jitter', 'loss']);
+
+/** 1 to 5 stars. Undefined if a measurement the score needs is missing, rather than a guess. */
+export function qualityStars(use: QualityUse, input: QualityInput): number | undefined {
+  let stars = 5;
+  for (const [metric, levels] of Object.entries(TEST_CONFIG.quality[use])) {
+    const value = input[metric as keyof QualityInput];
+    if (value === undefined || Number.isNaN(value)) return undefined;
+    const met = (levels as readonly number[]).filter((level) =>
+      LOWER_IS_BETTER.has(metric) ? value <= level : value >= level,
+    ).length;
+    stars = Math.min(stars, 1 + met);
+  }
+  return stars;
+}

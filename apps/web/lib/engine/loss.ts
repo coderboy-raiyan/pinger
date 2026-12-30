@@ -56,7 +56,13 @@ export async function measureLoss(
     const downloadPercent = lossPercent(counter.expected, counter.received);
     const uploadPercent = lossPercent(upload.expected, upload.received);
     if (Number.isNaN(downloadPercent) || Number.isNaN(uploadPercent)) return { ok: false, reason: 'interrupted' };
-    return { ok: true, downloadPercent, uploadPercent };
+    return {
+      ok: true,
+      downloadPercent,
+      uploadPercent,
+      received: counter.received + upload.received,
+      expected: counter.expected + upload.expected,
+    };
   } catch {
     signal.throwIfAborted();
     return { ok: false, reason: connected ? 'interrupted' : 'blocked' };

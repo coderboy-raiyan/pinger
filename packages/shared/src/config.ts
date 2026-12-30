@@ -42,6 +42,45 @@ export const TEST_CONFIG = {
     minPackets: 100,
     connectTimeoutMs: 8000,
   },
+  /** Fixed-size requests, one at a time, before each sustained speed phase. */
+  sizes: {
+    steps: [
+      { bytes: 0.1 * MB, count: 10 },
+      { bytes: 1 * MB, count: 8 },
+      { bytes: 10 * MB, count: 6 },
+      { bytes: 25 * MB, count: 4 },
+    ],
+    /** Longest each direction may spend on them. */
+    maxDurationMs: 5000,
+    /** Once a typical request takes longer than this, bigger sizes are skipped. */
+    slowRequestMs: 1000,
+  },
+  /** Pause between pings sent while a speed phase is loading the connection. */
+  loadedLatencyIntervalMs: 400,
+  /**
+   * Network quality scores. Each list holds what is needed for 2, 3, 4 and 5 stars.
+   * A score is as good as its worst measurement. Speeds in Mbps, times in ms, loss in percent.
+   */
+  quality: {
+    streaming: {
+      download: [3, 8, 15, 25],
+      loadedPing: [400, 200, 100, 60],
+      loss: [5, 2.5, 1, 0.5],
+    },
+    gaming: {
+      download: [3, 6, 12, 25],
+      loadedPing: [150, 100, 60, 30],
+      jitter: [50, 30, 15, 8],
+      loss: [3, 1.5, 0.5, 0.1],
+    },
+    videoCalls: {
+      download: [1, 2.5, 5, 10],
+      upload: [0.5, 1.5, 3, 8],
+      loadedPing: [300, 150, 80, 50],
+      jitter: [60, 30, 15, 8],
+      loss: [5, 2, 1, 0.5],
+    },
+  },
   session: {
     /** Sessions are dropped after this, even if the browser never says goodbye. */
     maxAgeMs: 90_000,

@@ -6,7 +6,7 @@ How fast data travels from the browser to the server, in Mbps.
 
 > Measure upload speed with four parallel requests carrying random bytes. Take the speed from the
 > bytes the server has received, with the server's timestamps, never from what the browser says
-> it sent. Size each request to last about one second.
+> it sent. Size each request to last about three seconds.
 
 ## How it works
 

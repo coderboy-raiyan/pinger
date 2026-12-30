@@ -11,11 +11,12 @@ so the two sides cannot disagree.
 
 ## How it works
 
-The package is named `@speedtest/shared` and has three parts:
+The package is named `@speedtest/shared` and has four parts:
 
 - `config.ts`: every number you can tune.
 - `protocol.ts`: the shapes of the messages and the server's error codes.
 - `stats.ts`: the calculations. They are pure: the same input always gives the same output.
+- `packet-counter.ts`: counts numbered packets as they arrive, for [packet loss](packet-loss.md).
 
 | Function | Result |
 |---|---|
@@ -25,7 +26,7 @@ The package is named `@speedtest/shared` and has three parts:
 | `throughputMbps` | Speed after the warm-up period |
 | `isStable` | Whether the speed has [stopped changing](adaptive-test-length.md) |
 | `nextRequestBytes` | How big the next download or upload request should be |
-| `lossPercent` | (sent − received) ÷ sent, as a percentage |
+| `lossPercent` | (expected − received) ÷ expected, as a percentage |
 
 When there is too little data, `median`, `jitter`, `toMbps`, `throughputMbps` and `lossPercent`
 return `NaN` ("not a number"). This keeps a missing result from looking like a real 0.

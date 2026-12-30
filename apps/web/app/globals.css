@@ -1,0 +1,231 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f6f8, #0d131d);
+  --surface: light-dark(#ffffff, #151d2a);
+  --ink: light-dark(#101a2b, #e8edf5);
+  --muted: light-dark(#55627a, #97a5bc);
+  --line: light-dark(#d9dfe7, #283447);
+  --down: light-dark(#1257d6, #6ea2ff);
+  --up: light-dark(#b0237a, #f07ac0);
+  --danger: light-dark(#b3261e, #ff8f86);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 1rem/1.5 var(--font), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 3px solid var(--down);
+  outline-offset: 3px;
+}
+
+h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.page {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+.brand {
+  font-size: 1.375rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.quiet-button {
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--muted);
+}
+.quiet-button:hover {
+  color: var(--ink);
+}
+
+.speeds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  background: var(--surface);
+}
+.speed {
+  --accent: var(--down);
+  min-width: 0;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+}
+.speed-up {
+  --accent: var(--up);
+  border-left: 1px solid var(--line);
+}
+.speed h2 {
+  color: var(--accent);
+}
+.speed-value {
+  margin-bottom: 1rem;
+  font-size: clamp(3.75rem, 11vw, 7rem);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.unit {
+  color: var(--muted);
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.no-value {
+  color: var(--line);
+}
+
+.note {
+  min-height: 1.5em;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.bar {
+  height: 4px;
+  margin-bottom: 0.625rem;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+.bar > div {
+  height: 100%;
+  background: var(--accent, var(--ink));
+  transform: scaleX(var(--progress));
+  transform-origin: left;
+  transition: transform 200ms linear;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin: 1.5rem 0;
+}
+.button {
+  flex: none;
+  min-width: 9rem;
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.625rem;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 650;
+}
+.button:hover {
+  opacity: 0.88;
+}
+.button-stop {
+  background: none;
+  color: var(--ink);
+}
+.status {
+  color: var(--muted);
+}
+.status-failed {
+  color: var(--danger);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-block: 1px solid var(--line);
+}
+.stat {
+  min-width: 0;
+  padding: 1.25rem 1.5rem;
+}
+.stat:first-child {
+  padding-left: 0;
+}
+.stat:last-child {
+  padding-right: 0;
+}
+.stat + .stat {
+  border-left: 1px solid var(--line);
+}
+.stat-value {
+  margin-bottom: 0.625rem;
+  font-size: 2.125rem;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.footer {
+  margin-top: 1.5rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 44rem) {
+  .speeds,
+  .stats {
+    grid-template-columns: 1fr;
+  }
+  .speed-up {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+  .stat {
+    padding-inline: 0;
+  }
+  .stat + .stat {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar > div {
+    transition: none;
+  }
+}

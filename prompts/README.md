@@ -14,9 +14,11 @@ Read [AGENTS.md](../AGENTS.md) first for project decisions and rules.
 | 6 | [Packet loss](packet-loss.md) | The share of packets that never arrive, in each direction | On main |
 | 7 | [Browser test engine](browser-test-engine.md) | Runs all measurements in order and reports progress | On main |
 | 8 | [Adaptive test length](adaptive-test-length.md) | Ends download and upload as soon as the result is good enough | On main |
+| 9 | [Dashboard](dashboard.md) | The web page that runs a test and shows the results | On main |
+| 10 | [Accuracy check](accuracy-check.md) | Compares the app's results with known network conditions | On main |
+| 11 | [Prepare for launch](prepare-for-launch.md) | Make Pinger ready for a public server | Not built yet |
 
-"On main" means the code is merged and has automated tests. There is no web page yet,
-so these features are used through the tests and the test server.
+"On main" means the code is merged. "Not built yet" means it is only planned.
 
 ## How each file is laid out
 

@@ -1,6 +1,6 @@
 # Browser test engine
 
-The code in the browser that runs a whole speed test. It has no user interface of its own.
+The code in the browser that runs a whole speed test. It has no user interface of its own; the [dashboard](dashboard.md) provides one.
 
 ## Prompt
 

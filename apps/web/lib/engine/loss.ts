@@ -2,6 +2,7 @@ import {
   CONTROL_CHANNEL,
   LOSS_CHANNEL,
   lossPercent,
+  PacketCounter,
   TEST_CONFIG,
   type ControlFromClient,
   type ControlFromServer,
@@ -17,7 +18,7 @@ export async function measureLoss(
   onProgress: (progress: number) => void,
 ): Promise<LossResult> {
   if (typeof RTCPeerConnection === 'undefined') return { ok: false, reason: 'unsupported' };
-  const { connectTimeoutMs, durationMs, drainTimeoutMs, graceMs } = TEST_CONFIG.packetLoss;
+  const { connectTimeoutMs, durationMs, maxQuietWaitMs } = TEST_CONFIG.packetLoss;
   const pc = new RTCPeerConnection();
   const finished = new AbortController();
   const stop = AbortSignal.any([signal, finished.signal]);
@@ -29,8 +30,8 @@ export async function measureLoss(
     const control = pc.createDataChannel(CONTROL_CHANNEL);
     loss.binaryType = 'arraybuffer';
 
-    const seen = new Set<number>();
-    loss.onmessage = ({ data }) => seen.add(new DataView(data as ArrayBuffer).getUint32(0));
+    const counter = new PacketCounter();
+    loss.onmessage = ({ data }) => counter.add(new DataView(data as ArrayBuffer).getUint32(0));
     const report = new Promise<ControlFromServer>((resolve) => {
       control.onmessage = ({ data }) => resolve(JSON.parse(data as string) as ControlFromServer);
     });
@@ -46,13 +47,14 @@ export async function measureLoss(
 
     const send = (message: ControlFromClient) => control.send(JSON.stringify(message));
     send({ type: 'start' });
-    const sent = await Promise.race([sendPackets(loss, stop, onProgress), closed]);
+    await Promise.race([sendPackets(loss, stop, onProgress), closed]);
     send({ type: 'done' });
-    // The server may still be sending or draining when we finish.
-    const answer = await Promise.race([report, closed, timeout(durationMs + drainTimeoutMs + graceMs)]);
+    // The server may still be sending or receiving when we finish.
+    const upload = await Promise.race([report, closed, timeout(durationMs + maxQuietWaitMs)]);
+    await Promise.race([counter.quiet((ms) => sleep(ms, stop)), closed]);
 
-    const downloadPercent = lossPercent(answer.sent, seen.size);
-    const uploadPercent = lossPercent(sent, answer.received);
+    const downloadPercent = lossPercent(counter.expected, counter.received);
+    const uploadPercent = lossPercent(upload.expected, upload.received);
     if (Number.isNaN(downloadPercent) || Number.isNaN(uploadPercent)) return { ok: false, reason: 'interrupted' };
     return { ok: true, downloadPercent, uploadPercent };
   } catch {
@@ -76,9 +78,9 @@ async function connect(pc: RTCPeerConnection, channels: RTCDataChannel[], sessio
   await open;
 }
 
-/** Sends numbered packets at a steady rate and returns how many really left the queue. */
-async function sendPackets(channel: RTCDataChannel, stop: AbortSignal, onProgress: (progress: number) => void): Promise<number> {
-  const { packets, packetBytes, durationMs, drainTimeoutMs } = TEST_CONFIG.packetLoss;
+/** Sends numbered packets at a steady rate. */
+async function sendPackets(channel: RTCDataChannel, stop: AbortSignal, onProgress: (progress: number) => void): Promise<void> {
+  const { packets, packetBytes, durationMs } = TEST_CONFIG.packetLoss;
   const startedAt = performance.now();
   let sent = 0;
   while (sent < packets) {
@@ -92,8 +94,4 @@ async function sendPackets(channel: RTCDataChannel, stop: AbortSignal, onProgres
     }
     onProgress(sent / packets);
   }
-  const deadline = performance.now() + drainTimeoutMs;
-  while (channel.bufferedAmount > 0 && performance.now() < deadline) await sleep(20, stop);
-  // Packets stuck in our own queue were never on the network, so they are not lost.
-  return sent - Math.ceil(channel.bufferedAmount / packetBytes);
 }

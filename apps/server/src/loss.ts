@@ -1,12 +1,16 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { PeerConnection, type DataChannel } from 'node-datachannel';
+import { PeerConnection, setSctpSettings, type DataChannel } from 'node-datachannel';
 import {
   CONTROL_CHANNEL,
   LOSS_CHANNEL,
+  PacketCounter,
   TEST_CONFIG,
   type ControlFromClient,
   type ControlFromServer,
 } from '@speedtest/shared';
+
+// The default of 200 ms fires early on high-ping links and resends packets, which hides loss.
+setSctpSettings({ minRetransmitTimeout: 1000 });
 
 export interface RtcOptions {
   /** UDP ports to open in the firewall. Unset means any free port. */
@@ -63,20 +67,13 @@ export function answerLossTest(offer: string, signal: AbortSignal, options: RtcO
 }
 
 function runLossTest(loss: DataChannel, control: DataChannel, signal: AbortSignal): void {
-  const { packets, graceMs } = TEST_CONFIG.packetLoss;
-  const seen = new Uint8Array(packets);
-  let received = 0;
-  let sending: Promise<number> | undefined;
+  const counter = new PacketCounter();
+  let sending: Promise<void> | undefined;
 
   loss.onMessage((message) => {
     if (typeof message === 'string') return;
     const bytes = message instanceof ArrayBuffer ? Buffer.from(message) : message;
-    if (bytes.length < 4) return;
-    const seq = bytes.readUInt32BE(0);
-    if (seq < packets && !seen[seq]) {
-      seen[seq] = 1;
-      received++;
-    }
+    if (bytes.length >= 4) counter.add(bytes.readUInt32BE(0));
   });
 
   control.onMessage((message) => {
@@ -92,9 +89,10 @@ function runLossTest(loss: DataChannel, control: DataChannel, signal: AbortSigna
       sending.catch(() => {});
     } else if (type === 'done' && sending) {
       void sending
-        .then(async (sent) => {
-          await sleep(graceMs, undefined, { signal });
-          const report: ControlFromServer = { type: 'report', received, sent };
+        .then(async () => {
+          await counter.quiet((ms) => sleep(ms, undefined, { signal }));
+          const { received, expected } = counter;
+          const report: ControlFromServer = { type: 'report', received, expected };
           if (control.isOpen()) control.sendMessage(JSON.stringify(report));
         })
         .catch(() => {});
@@ -102,9 +100,9 @@ function runLossTest(loss: DataChannel, control: DataChannel, signal: AbortSigna
   });
 }
 
-/** Sends numbered packets at a steady rate and returns how many really left the queue. */
-async function sendPackets(channel: DataChannel, signal: AbortSignal): Promise<number> {
-  const { packets, packetBytes, durationMs, drainTimeoutMs } = TEST_CONFIG.packetLoss;
+/** Sends numbered packets at a steady rate. */
+async function sendPackets(channel: DataChannel, signal: AbortSignal): Promise<void> {
+  const { packets, packetBytes, durationMs } = TEST_CONFIG.packetLoss;
   const startedAt = performance.now();
   let sent = 0;
   while (sent < packets) {
@@ -112,17 +110,10 @@ async function sendPackets(channel: DataChannel, signal: AbortSignal): Promise<n
     // Timers run late, so send whatever is due by now.
     const due = Math.min(packets, Math.ceil(((performance.now() - startedAt) / durationMs) * packets));
     for (; sent < due; sent++) {
-      if (!channel.isOpen()) return sent;
+      if (!channel.isOpen()) return;
       const packet = Buffer.alloc(packetBytes);
       packet.writeUInt32BE(sent, 0);
       channel.sendMessageBinary(packet);
     }
   }
-  const deadline = performance.now() + drainTimeoutMs;
-  while (channel.isOpen() && channel.bufferedAmount() > 0 && performance.now() < deadline) {
-    await sleep(20, undefined, { signal });
-  }
-  // Packets stuck in our own queue were never on the network, so they are not lost.
-  const stuck = channel.isOpen() ? Math.ceil(channel.bufferedAmount() / packetBytes) : 0;
-  return sent - stuck;
 }

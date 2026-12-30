@@ -34,7 +34,7 @@ it('reports exactly the packets that arrived, ignoring duplicates and junk', { t
     packet.writeUInt32BE(seq, 0);
     loss.sendMessageBinary(packet);
   };
-  // Every 10th packet goes missing.
+  // Every 10th packet goes missing. The last one, 999, arrives.
   for (let seq = 0; seq < packets; seq++) {
     if (seq % 10 !== 0) send(seq);
     if (seq % 20 === 0) await sleep(5);
@@ -44,7 +44,7 @@ it('reports exactly the packets that arrived, ignoring duplicates and junk', { t
   loss.sendMessageBinary(Buffer.alloc(2));
   control.sendMessage(JSON.stringify({ type: 'done' }));
 
-  expect(await report).toEqual({ type: 'report', received: packets * 0.9, sent: packets });
+  expect(await report).toEqual({ type: 'report', received: packets * 0.9, expected: packets });
   expect(fromServer.size).toBe(packets);
   client.close();
   session.abort();

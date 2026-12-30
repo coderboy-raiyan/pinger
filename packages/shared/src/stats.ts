@@ -71,7 +71,7 @@ export function nextRequestBytes(previousBytes: number, previousMs: number): num
   return Math.round(Math.min(Math.max(Math.min(ideal, previousBytes * 4), minRequestBytes), maxRequestBytes));
 }
 
-/** Percentage lost. NaN if nothing was sent. */
-export function lossPercent(sent: number, received: number): number {
-  return sent > 0 ? (Math.max(0, sent - received) / sent) * 100 : NaN;
+/** Percentage lost. NaN if too few packets got through to tell. */
+export function lossPercent(expected: number, received: number): number {
+  return expected >= TEST_CONFIG.packetLoss.minPackets ? ((expected - received) / expected) * 100 : NaN;
 }

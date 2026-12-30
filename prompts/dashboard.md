@@ -21,6 +21,8 @@ The web page, branded Pinger, that runs a test and shows the results.
 - Pausing or failing keeps finished results and drops a number that was still being measured.
 - The "i" beside each speed also says how much data it used, how long it took and why it ended.
 - Every speed is shown in Mbps, however fast or slow, so numbers can be compared at a glance.
+  Numbers have one decimal below 100 and none above, with no thousands comma: 45.5, 100, 2345. Speeds
+  below 1 Mbps get more decimals.
 - Packet loss shows the worse direction in large type. The card below shows both directions, or a red box
   with the reason when it cannot be measured.
 - The cards appear when the first test starts, and fill up as results arrive.

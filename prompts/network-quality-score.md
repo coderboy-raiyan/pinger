@@ -28,7 +28,7 @@ Each cell lists what is needed for 2 / 3 / 4 / 5 stars.
 
 ## Files
 
-`qualityStars` in `packages/shared/src/stats.ts`; `quality` in `packages/shared/src/config.ts`; `apps/web/components/quality.tsx`
+`qualityStars` in `packages/shared/src/stats.ts`; `quality` in `packages/shared/src/config.ts`; `apps/web/lib/quality.ts`; `apps/web/components/quality.tsx`
 
 ## Check it
 

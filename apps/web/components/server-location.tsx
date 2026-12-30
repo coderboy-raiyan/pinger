@@ -43,7 +43,12 @@ export function ServerLocation() {
         Server Location <Info>Your position and provider are estimated from your IP address by GeoJS.</Info>
       </h2>
       <div className="panel">
-        <LocationMap you={you} server={there} />
+        <LocationMap
+          you={you}
+          server={there}
+          youLabel={['You', [visitor?.city, visitor?.country].filter(Boolean).join(', ')].filter(Boolean).join(': ')}
+          serverLabel={`Test server: ${server?.location?.city ?? (IS_LOCAL_SERVER ? 'this computer' : TEST_SERVER_HOST)}`}
+        />
         <ul>
           <Fact icon="connection" name="Connected via">
             {server ? server.family : server === undefined ? <Loading /> : `Unavailable: no reply from ${TEST_SERVER_HOST}`}
@@ -104,6 +109,10 @@ const SERVER = '<svg viewBox="0 0 32 24"><rect x="1" y="1" width="30" height="10
 const styleUrl = () =>
   `https://tiles.openfreemap.org/styles/${document.documentElement.dataset.theme === 'light' ? 'positron' : 'dark'}`;
 
+const RECENTER = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#333" stroke-width="2"><circle cx="12" cy="12" r="6"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg>';
+/** How long the map service may take to answer. */
+const MAP_TIMEOUT_MS = 15_000;
+
 /** The dark style is close to black; lift the land and place names so they can be read. */
 function brighten(map: MapView) {
   for (const { id, type } of map.getStyle().layers) {
@@ -116,21 +125,36 @@ function brighten(map: MapView) {
   }
 }
 
-function LocationMap({ you, server }: { you?: Position; server?: Position }) {
+function LocationMap(props: { you?: Position; server?: Position; youLabel: string; serverLabel: string }) {
+  const { you, server, youLabel, serverLabel } = props;
   const element = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string>();
   const [drawn, setDrawn] = useState(false);
-  const key = JSON.stringify([you ?? null, server ?? null]);
+  const [attempt, setAttempt] = useState(0);
+  const key = JSON.stringify([you ?? null, server ?? null, youLabel, serverLabel]);
 
   useEffect(() => {
-    const [from, to] = JSON.parse(key) as [Position | null, Position | null];
+    const [from, to, youText, serverText] = JSON.parse(key) as [Position | null, Position | null, string, string];
     let map: MapView | undefined;
     let gone = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const close = () => {
+      gone = true;
+      clearTimeout(timer);
+      themeWatch.disconnect();
+      map?.remove();
+      map = undefined;
+    };
+    const fail = (reason: string) => {
+      if (gone) return;
+      close();
+      setFailed(reason);
+    };
     const themeWatch = new MutationObserver(() => map?.setStyle(styleUrl()));
 
     // Loaded only in the browser, and only after the page itself.
     void import('maplibre-gl')
-      .then(({ Map, Marker, NavigationControl, AttributionControl, LngLatBounds, setWorkerUrl }) => {
+      .then(({ Map, Marker, NavigationControl, AttributionControl, LngLatBounds, Popup, setWorkerUrl }) => {
         if (gone || !element.current) return;
         setWorkerUrl(new URL('/maplibre-gl-worker.mjs', location.href).href);
         const view = new Map({
@@ -139,9 +163,19 @@ function LocationMap({ you, server }: { you?: Position; server?: Position }) {
           center: from ?? to ?? [0, 20],
           zoom: from || to ? 6 : 0,
           attributionControl: false,
-          cooperativeGestures: true,
+          // On a touch screen one finger must still scroll the page, so moving the map takes two.
+          cooperativeGestures: matchMedia('(pointer: coarse)').matches,
         });
         map = view;
+        // Without a style there is nothing to show. Later errors, such as one missing tile, leave a usable map.
+        const noAnswer = () => fail('the map service did not answer.');
+        timer = setTimeout(noAnswer, MAP_TIMEOUT_MS);
+        view.on('error', noAnswer);
+        view.once('style.load', () => {
+          clearTimeout(timer);
+          view.off('error', noAnswer);
+          view.on('error', ({ error }) => console.warn('map', error));
+        });
         view.addControl(new AttributionControl({ compact: true }), 'bottom-right');
         // The credits start open, then fold into their button.
         setTimeout(() => element.current?.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'), 5000);
@@ -162,42 +196,71 @@ function LocationMap({ you, server }: { you?: Position; server?: Position }) {
           view.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#ff6467', 'line-width': 1.5 } });
         });
 
-        const mark = (at: Position, html: string, className: string, anchor: 'bottom' | 'top' | 'center', title: string) => {
+        const mark = (at: Position, html: string, className: string, anchor: 'bottom' | 'top' | 'center', label: string) => {
           const outer = document.createElement('div');
           outer.className = className;
-          outer.title = title;
+          outer.title = label;
+          outer.setAttribute('aria-label', label);
+          outer.setAttribute('role', 'button');
           // The library moves the outer element, so only the inner one may be animated.
           const inner = document.createElement('div');
           inner.innerHTML = html;
           outer.append(inner);
-          new Marker({ element: outer, anchor }).setLngLat(at).addTo(view);
+          new Marker({ element: outer, anchor })
+            .setLngLat(at)
+            .setPopup(new Popup({ offset: anchor === 'bottom' ? 26 : 16, closeButton: false }).setText(label))
+            .addTo(view);
           animate(inner, { y: [-24, 0], opacity: [0, 1] }, { type: 'spring', bounce: 0.5, delay: 0.4 });
         };
-        if (to) mark(to, SERVER, 'marker-server', key.includes('null') || String(from) !== String(to) ? 'center' : 'top', 'Test server');
-        if (from) mark(from, PIN, 'marker-you', 'bottom', 'You');
+        if (to) mark(to, SERVER, 'marker-server', String(from) !== String(to) ? 'center' : 'top', serverText);
+        if (from) mark(from, PIN, 'marker-you', 'bottom', youText);
 
         const bounds = [from, to].filter((p): p is Position => p !== null);
         if (bounds.length) {
-          view.fitBounds(bounds.reduce((b, p) => b.extend(p), new LngLatBounds(bounds[0]!, bounds[0]!)), {
-            padding: 60,
-            maxZoom: 8.2,
-            duration: 1600,
-          });
+          const recenter = (duration: number) =>
+            view.fitBounds(bounds.reduce((b, p) => b.extend(p), new LngLatBounds(bounds[0]!, bounds[0]!)), {
+              padding: 60,
+              maxZoom: 8.2,
+              duration,
+            });
+          recenter(1600);
+          const group = document.createElement('div');
+          group.className = 'maplibregl-ctrl maplibregl-ctrl-group recenter';
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.title = 'Back to the pins';
+          button.setAttribute('aria-label', button.title);
+          button.innerHTML = RECENTER;
+          button.onclick = () => recenter(700);
+          group.append(button);
+          view.addControl({ onAdd: () => group, onRemove: () => group.remove() }, 'bottom-right');
         }
       })
       .catch((error: unknown) => {
         // Most likely no WebGL.
         console.warn('map unavailable', error);
-        if (!gone) setFailed(true);
+        fail('this browser could not draw it.');
       });
 
-    return () => {
-      gone = true;
-      themeWatch.disconnect();
-      map?.remove();
-    };
-  }, [key]);
+    return close;
+  }, [key, attempt]);
 
-  if (failed) return <p className="map map-failed">Map unavailable: this browser could not draw it.</p>;
+  if (failed) {
+    const retry = () => {
+      setFailed(undefined);
+      setDrawn(false);
+      setAttempt(attempt + 1);
+    };
+    return (
+      <div className="map map-failed">
+        <p>
+          Map unavailable: {failed}{' '}
+          <button type="button" className="link" onClick={retry}>
+            Try again
+          </button>
+        </p>
+      </div>
+    );
+  }
   return <div ref={element} className="map" data-loading={!drawn || undefined} role="region" aria-label="Map of your position and the test server" />;
 }

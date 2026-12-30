@@ -30,6 +30,8 @@ Read [AGENTS.md](../AGENTS.md) first for project decisions and rules.
 
 What changed on `main`, newest first. The date is the day it was merged.
 
+- **2026-12-30**: Fixed ping and jitter disappearing when a test was stopped just after they finished. See [dashboard](dashboard.md).
+- **2026-12-30**: Rebuilt the page with a dark layout, [speed charts](speed-charts.md), [measurements by size](measurements-by-size.md), [latency under load](latency-under-load.md), [quality scores](network-quality-score.md), a [server location map](server-location.md) and [sharing](share-and-save-results.md). See [dashboard](dashboard.md).
 - **2026-12-30**: Every feature got its own document in this folder. See the [feature list](#features).
 - **2026-12-30**: Added the Pinger web page, where visitors run a test and see the results. See [dashboard](dashboard.md).
 - **2026-12-30**: Added `npm run check:accuracy`, which tests the app under known network conditions. See [accuracy check](accuracy-check.md).

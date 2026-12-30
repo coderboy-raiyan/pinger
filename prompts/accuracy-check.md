@@ -18,7 +18,7 @@ direction and does not drop the percentage it is given.
 | Scenario | Down / up (Mbps) | Added ping | Packet loss down / up | Loss must be |
 |---|---|---|---|---|
 | `good` | 50 / 10 | 30 ms | none | 0% |
-| `poor` (phone size, dark) | 8 / 2 | 80 ms | 5% / 2% | within 2 points of what the relay dropped |
+| `poor` (phone size) | 8 / 2 | 80 ms | 5% / 2% | within 2 points of what the relay dropped |
 | `lossy` | 25 / 25 | 5 ms | 10% / 3% | within 1 point of what the relay dropped |
 | `udp-blocked` | 20 / 5 | 15 ms | UDP blocked | "Unavailable" |
 

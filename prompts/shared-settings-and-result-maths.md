@@ -7,7 +7,7 @@ so the two sides cannot disagree.
 
 > Create a shared TypeScript package with all speed test settings, the messages exchanged between
 > browser and server, and pure functions for median ping, jitter, throughput, stability, request
-> sizing and packet loss. Unit-test every function, including empty and extreme inputs.
+> sizing, packet loss, percentiles and quality stars. Unit-test every function, including empty and extreme inputs.
 
 ## How it works
 
@@ -27,9 +27,11 @@ The package is named `@speedtest/shared` and has four parts:
 | `isStable` | Whether the speed has [stopped changing](adaptive-test-length.md) |
 | `nextRequestBytes` | How big the next download or upload request should be |
 | `lossPercent` | (expected − received) ÷ expected, as a percentage |
+| `percentile` | The value that a given share of the results fall below, used for [charts](speed-charts.md) and [box plots](measurements-by-size.md) |
+| `qualityStars` | 1 to 5 stars for the [network quality score](network-quality-score.md) |
 
-When there is too little data, `median`, `jitter`, `toMbps`, `throughputMbps` and `lossPercent`
-return `NaN` ("not a number"). This keeps a missing result from looking like a real 0.
+When there is too little data, `median`, `jitter`, `toMbps`, `throughputMbps`, `lossPercent`
+and `percentile` return `NaN` ("not a number"), and `qualityStars` returns nothing. This keeps a missing result from looking like a real 0.
 
 ## Files
 

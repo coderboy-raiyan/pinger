@@ -51,8 +51,9 @@ Out of scope for v1: history, comparing results, translations, accounts, a datab
 - All tunable test numbers belong in `packages/shared/src/config.ts`.
 - Result maths stays pure and in `stats.ts`, with unit tests.
 - Speeds are megabits per second, decimal (1 Mbps = 1,000,000 bits/s).
-- Upload speed comes from bytes the **server received**, with server timestamps.
+- Headline upload speed comes from bytes the **server received**, with server timestamps.
   Never use bytes the browser says it sent; those include local buffers.
+  The fixed-size cards are timed in the browser, up to the server's confirmation of every byte.
 - Test payloads are random so nothing on the path can compress them.
 - Keep the test server on HTTP/1.1. HTTP/2 would put the parallel streams on one TCP connection.
 - Browsers allow 6 HTTP/1.1 connections per host. Four streams, the stats poll

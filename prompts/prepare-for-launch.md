@@ -13,7 +13,7 @@
 - Open the UDP range set by `RTC_PORT_MIN` and `RTC_PORT_MAX` (see [test server](test-server.md)).
 - With HTTPS, keep the test server on HTTP/1.1 (see [AGENTS.md](../AGENTS.md)).
 - Set `SERVER_CITY`, `SERVER_LAT` and `SERVER_LON` so the map shows the server.
-- Tell visitors that GeoJS and OpenStreetMap receive their IP address, and check both services' usage rules.
+- Tell visitors that GeoJS and OpenFreeMap receive their IP address, and check both services' usage rules.
 - Behind a proxy, `GET /info` reports the proxy's address type, so "Connected via" would need changing.
 - Test from real devices on other networks.
 

@@ -9,14 +9,20 @@ export * from './types.ts';
 /**
  * Runs the whole test in order, one phase at a time so they do not disturb each other.
  * Rejects with SpeedTestError if it fails, or with the signal's reason if it is stopped.
+ * Pass the results of a paused test as `finished` to skip the phases it already completed.
  */
-export async function runSpeedTest(server: string, signal: AbortSignal, onUpdate: (update: Update) => void): Promise<Results> {
+export async function runSpeedTest(
+  server: string,
+  signal: AbortSignal,
+  onUpdate: (update: Update) => void,
+  finished: Results = {},
+): Promise<Results> {
   const session = await startSession(server, signal);
   // keepalive lets this finish while the page is closing, so the slot is freed at once.
   const end = () => void fetch(`${session}/end`, { method: 'POST', keepalive: true }).catch(() => {});
   globalThis.addEventListener?.('pagehide', end);
 
-  const results: Results = {};
+  const results: Results = { ...finished };
   /** Fixed sizes first, then the sustained measurement with pings running beside it. */
   async function speedPhase(phase: Direction) {
     const sizesShare = 0.4;
@@ -46,12 +52,14 @@ export async function runSpeedTest(server: string, signal: AbortSignal, onUpdate
     // Room for every request, so ping timings are not dropped from the browser's log.
     performance.clearResourceTimings?.();
     performance.setResourceTimingBufferSize?.(2000);
-    onUpdate({ phase: 'ping', progress: 0, results: { ...results } });
-    results.ping = await measureLatency(server, signal, (progress, ping) =>
-      onUpdate({ phase: 'ping', progress, results: { ...results, ping } }),
-    );
-    await speedPhase('download');
-    await speedPhase('upload');
+    if (!results.ping) {
+      onUpdate({ phase: 'ping', progress: 0, results: { ...results } });
+      results.ping = await measureLatency(server, signal, (progress, ping) =>
+        onUpdate({ phase: 'ping', progress, results: { ...results, ping } }),
+      );
+    }
+    if (!results.download) await speedPhase('download');
+    if (!results.upload) await speedPhase('upload');
     onUpdate({ phase: 'loss', progress: 0, results: { ...results } });
     results.loss = await measureLoss(session, signal, (progress) =>
       onUpdate({ phase: 'loss', progress, results: { ...results } }),

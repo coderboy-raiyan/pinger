@@ -23,11 +23,12 @@ Each cell lists what is needed for 2 / 3 / 4 / 5 stars.
 
 - Ping under load and packet loss use the worse direction. Jitter is the idle value.
 - The limits are our own judgement, not an official standard or Cloudflare's formula.
+- **Learn more** on the page opens this same table.
 - Scores appear once a test is complete. All three need packet loss, so there is no score when UDP is blocked.
 
 ## Files
 
-`qualityStars` in `packages/shared/src/stats.ts`; `quality` in `packages/shared/src/config.ts`; `apps/web/components/speed-test.tsx`
+`qualityStars` in `packages/shared/src/stats.ts`; `quality` in `packages/shared/src/config.ts`; `apps/web/components/quality.tsx`
 
 ## Check it
 

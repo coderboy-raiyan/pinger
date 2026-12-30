@@ -22,7 +22,8 @@ Call `runSpeedTest(server, signal, onUpdate)`. Then:
 4. It returns the results and closes the session. The session is also closed on stop, on error,
    and when the page is closed.
 
-Stop a test by aborting `signal`. A failed test throws a `SpeedTestError` with a code:
+Stop a test by aborting `signal`. To carry on later, pass the finished results as a fourth argument
+(see [pause and resume](pause-and-resume.md)). A failed test throws a `SpeedTestError` with a code:
 
 | Code | Meaning |
 |---|---|

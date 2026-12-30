@@ -16,9 +16,13 @@ When the page opens, the browser makes two requests:
 - **`GET /info`** on our [test server](test-server.md) returns IPv4 or IPv6 for the test connection,
   and the server's location if it is set.
 
-The map uses Leaflet with OpenStreetMap tiles, darkened by CSS in the dark theme.
+The map is drawn by MapLibre with free maps from OpenFreeMap (`tiles.openfreemap.org`), which are based on
+OpenStreetMap. It follows the light or dark theme, and shows place names in English and the local language.
+Its background worker is copied into `apps/web/public/` by `next.config.ts`.
+If the browser cannot draw it, a message takes its place.
 
-- **Privacy:** GeoJS and OpenStreetMap receive the visitor's IP address as soon as the page opens.
+- **Privacy:** GeoJS and OpenFreeMap receive the visitor's IP address as soon as the page opens.
+- The provider and IP address link to their pages on `bgp.he.net`. Nothing is sent there until they are pressed.
 - Positions come from the IP address, so they can be wrong by a city or more, especially with a VPN.
 - A test server on the same computer is shown at the visitor's position, as "This computer".
 - For a remote server, set `SERVER_CITY`, `SERVER_LAT` and `SERVER_LON`. Otherwise it reads "Not set".

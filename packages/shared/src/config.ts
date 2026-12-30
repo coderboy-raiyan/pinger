@@ -45,13 +45,13 @@ export const TEST_CONFIG = {
   /** Fixed-size requests, one at a time, before each sustained speed phase. */
   sizes: {
     steps: [
-      { bytes: 0.1 * MB, count: 10 },
-      { bytes: 1 * MB, count: 8 },
-      { bytes: 10 * MB, count: 6 },
-      { bytes: 25 * MB, count: 4 },
+      { bytes: 0.1 * MB, download: 10, upload: 8 },
+      { bytes: 1 * MB, download: 8, upload: 6 },
+      { bytes: 10 * MB, download: 6, upload: 4 },
+      { bytes: 25 * MB, download: 4, upload: 4 },
     ],
     /** Longest each direction may spend on them. */
-    maxDurationMs: 5000,
+    maxDurationMs: 10_000,
     /** Once a typical request takes longer than this, bigger sizes are skipped. */
     slowRequestMs: 1000,
   },

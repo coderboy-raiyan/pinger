@@ -1,64 +1,90 @@
 'use client';
 
+import { AnimatePresence, motion } from 'motion/react';
 import { useId, useState, type PointerEvent } from 'react';
 import { percentile } from '@speedtest/shared';
+import { smoothCurve } from '../lib/chart.ts';
 import { formatSpeed } from '../lib/format.ts';
 
-type Point = { t: number; mbps: number };
+type Reading = { t: number; mbps: number };
 
-/** Speed over time, with a line at the 90th percentile. */
-export function AreaChart({ series, label }: { series: Point[]; label: string }) {
+/** Enough to look smooth at the size it is drawn. */
+const CURVE_POINTS = 160;
+const FLOW = { duration: 0.3, ease: 'linear' } as const;
+
+/** Speed over time, with a line at the 90th percentile. Dots mark the readings once it is final. */
+export function AreaChart({ series, label, final }: { series: Reading[]; label: string; final: boolean }) {
   const [hover, setHover] = useState<number>();
   const gradient = useId();
-  if (series.length < 2) return <div className="chart chart-empty" />;
+  if (series.length < 2) return <div className="chart" />;
 
-  const end = series.at(-1)!.t;
   const start = series[0]!.t;
-  const top = Math.max(...series.map((p) => p.mbps)) * 1.05 || 1;
-  const p90 = percentile(
-    series.map((p) => p.mbps),
-    90,
-  );
-  const x = (p: Point) => ((p.t - start) / (end - start)) * 100;
+  const end = series.at(-1)!.t;
+  const speeds = series.map((r) => r.mbps);
+  const top = Math.max(...speeds) || 1;
+  const p90 = percentile(speeds, 90);
+  const x = (r: Reading) => ((r.t - start) / (end - start)) * 100;
   const y = (mbps: number) => 100 - (mbps / top) * 100;
-  const line = series.map((p, i) => `${i ? 'L' : 'M'}${x(p).toFixed(2)} ${y(p.mbps).toFixed(2)}`).join('');
-  const speed = (mbps: number) => Object.values(formatSpeed(mbps)).join(' ');
+  const text = (mbps: number) => Object.values(formatSpeed(mbps)).join(' ');
+
+  const line = smoothCurve(series.map((r) => ({ x: x(r), y: y(r.mbps) })), CURVE_POINTS)
+    .map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`)
+    .join('');
 
   const move = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const at = ((event.clientX - box.left) / box.width) * 100;
-    setHover(series.reduce((best, p, i) => (Math.abs(x(p) - at) < Math.abs(x(series[best]!) - at) ? i : best), 0));
+    setHover(series.reduce((best, r, i) => (Math.abs(x(r) - at) < Math.abs(x(series[best]!) - at) ? i : best), 0));
   };
-  const point = hover === undefined ? undefined : series[hover];
+  const reading = hover === undefined ? undefined : series[hover];
 
   return (
     <div
       className="chart"
       role="img"
-      aria-label={`${label} speed over ${(end / 1000).toFixed(0)} seconds. 90th percentile ${speed(p90)}.`}
+      aria-label={`${label} speed over ${((end - start) / 1000).toFixed(0)} seconds. 90th percentile ${text(p90)}.`}
       onPointerMove={move}
       onPointerLeave={() => setHover(undefined)}
     >
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <motion.svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        initial={{ clipPath: 'inset(-4% 100% -4% 0%)' }}
+        animate={{ clipPath: 'inset(-4% 0% -4% 0%)' }}
+        transition={{ duration: 0.8, ease: 'easeOut' }}
+      >
         <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="currentColor" stopOpacity="0.55" />
-          <stop offset="1" stopColor="currentColor" stopOpacity="0.02" />
+          <stop offset="0" stopColor="currentColor" stopOpacity="0.65" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
         </linearGradient>
-        <path d={`${line}L100 100L0 100Z`} fill={`url(#${gradient})`} />
-        <path d={line} className="chart-line" />
-      </svg>
-      <div className="chart-p90" style={{ top: `${y(p90)}%` }}>
+        <motion.path initial={false} animate={{ d: `${line}L100 100L0 100Z` }} transition={FLOW} fill={`url(#${gradient})`} />
+        <motion.path initial={false} animate={{ d: line }} transition={FLOW} className="chart-line" />
+      </motion.svg>
+      {final &&
+        series.map((r, i) => (
+          <motion.i
+            key={r.t}
+            style={{ left: `${x(r)}%`, top: `${y(r.mbps)}%` }}
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: i * 0.012, type: 'spring', bounce: 0.5 }}
+          />
+        ))}
+      <motion.div className="chart-p90" initial={false} animate={{ top: `${y(p90)}%` }} transition={FLOW}>
         <span>90th percentile</span>
-      </div>
-      {point && (
-        <>
-          <div className="chart-cross" style={{ left: `${x(point)}%` }} />
-          <div className="chart-dot" style={{ left: `${x(point)}%`, top: `${y(point.mbps)}%` }} />
-          <div className="chart-tip" style={{ left: `${x(point)}%`, translate: `${-x(point)}% 0` }}>
-            <strong>{speed(point.mbps)}</strong> at {(point.t / 1000).toFixed(1)} s
-          </div>
-        </>
-      )}
+      </motion.div>
+      <AnimatePresence>
+        {reading && (
+          <motion.div className="chart-hover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
+            <div className="chart-cross" style={{ left: `${x(reading)}%` }} />
+            <div className="chart-dot" style={{ left: `${x(reading)}%`, top: `${y(reading.mbps)}%` }} />
+            <div className="chart-tip" style={{ left: `${x(reading)}%`, translate: `${-x(reading)}% 0` }}>
+              <strong>{text(reading.mbps)}</strong> at {(reading.t / 1000).toFixed(1)} s
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

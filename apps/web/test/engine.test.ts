@@ -61,3 +61,13 @@ it('reports a test cut off halfway as interrupted', { timeout: 10_000 }, async (
   const run = runSpeedTest(base, new AbortController().signal, (u) => u.phase === 'download' && server.closeAllConnections());
   await expect(run).rejects.toMatchObject({ code: 'interrupted' });
 });
+
+it('resumes a paused test without repeating finished phases', { timeout: 30_000 }, async () => {
+  const ping = { pingMs: 1, jitterMs: 1, samples: [1, 2] };
+  const download = { mbps: 5, bytes: 1, durationMs: 1, series: [], stoppedBy: 'time' as const };
+  const phases = new Set<string>();
+  const results = await runSpeedTest(base, new AbortController().signal, (u) => phases.add(u.phase), { ping, download });
+  expect([...phases]).toEqual(['upload', 'loss']);
+  expect(results).toMatchObject({ ping, download });
+  expect(results.upload!.mbps).toBeGreaterThan(0);
+});

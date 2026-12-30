@@ -22,7 +22,11 @@ Read [AGENTS.md](../AGENTS.md) first for project decisions and rules.
 | 14 | [Network quality score](network-quality-score.md) | Stars for streaming, gaming and video calls | On main |
 | 15 | [Server location](server-location.md) | Map, provider and IP address | On main |
 | 16 | [Share and save results](share-and-save-results.md) | Post a result or download it as a file | On main |
-| 17 | [Prepare for launch](prepare-for-launch.md) | Make Pinger ready for a public server | Not built yet |
+| 17 | [Pause and resume](pause-and-resume.md) | Stop a test midway and carry on later | On main |
+| 18 | [Compare results](compare-results.md) | This test beside your previous one | On main |
+| 19 | [Motion and animation](motion-and-animation.md) | How the page moves, and when it does not | On main |
+| 20 | [About and privacy pages](about-and-privacy-pages.md) | What the numbers mean and who receives what | On main |
+| 21 | [Prepare for launch](prepare-for-launch.md) | Make Pinger ready for a public server | Not built yet |
 
 "On main" means the code is merged. "Not built yet" means it is only planned.
 
@@ -30,6 +34,11 @@ Read [AGENTS.md](../AGENTS.md) first for project decisions and rules.
 
 What changed on `main`, newest first. The date is the day it was merged.
 
+- **2026-12-30**: Redesigned the page to match Cloudflare's speed test closely, with [animation](motion-and-animation.md) throughout. See [dashboard](dashboard.md).
+- **2026-12-30**: Tests can be [paused and resumed](pause-and-resume.md), and [compared](compare-results.md) with your previous one. Pause replaces Stop.
+- **2026-12-30**: Fixed-size requests may take 10 s instead of 5 in each direction, and upload sends fewer of the smaller sizes. See [measurements by size](measurements-by-size.md).
+- **2026-12-30**: The map now comes from OpenFreeMap instead of OpenStreetMap's own servers. See [server location](server-location.md).
+- **2026-12-30**: Added [About and Privacy pages](about-and-privacy-pages.md).
 - **2026-12-30**: Fixed ping and jitter disappearing when a test was stopped just after they finished. See [dashboard](dashboard.md).
 - **2026-12-30**: Rebuilt the page with a dark layout, [speed charts](speed-charts.md), [measurements by size](measurements-by-size.md), [latency under load](latency-under-load.md), [quality scores](network-quality-score.md), a [server location map](server-location.md) and [sharing](share-and-save-results.md). See [dashboard](dashboard.md).
 - **2026-12-30**: Every feature got its own document in this folder. See the [feature list](#features).

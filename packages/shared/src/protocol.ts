@@ -4,6 +4,14 @@ export interface SessionResponse {
   id: string;
 }
 
+/** What the server knows about a visitor, and where it says it is. */
+export interface InfoResponse {
+  /** The address the server sees. A private one when both run on one computer. */
+  ip: string;
+  family: 'IPv4' | 'IPv6';
+  location?: { city: string; latitude: number; longitude: number };
+}
+
 export interface UploadStats {
   /** Bytes the server has received in this session. */
   bytes: number;

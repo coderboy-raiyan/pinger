@@ -6,7 +6,9 @@ export default function Page() {
   return (
     <div className="page">
       <header className="header">
-        <h1 className="brand">{SITE_NAME}</h1>
+        <h1 className="brand">
+          <img src="/icon.svg" alt="" width={28} height={28} /> {SITE_NAME} Speed Test
+        </h1>
         <ThemeToggle />
       </header>
       <main>

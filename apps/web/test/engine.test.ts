@@ -29,6 +29,15 @@ it('runs every phase in order and stays within the data cap', { timeout: 30_000 
     expect(speed.bytes).toBeLessThanOrEqual(TEST_CONFIG.throughput.maxBytes);
     expect(speed.stoppedBy).toBeDefined();
   }
+  for (const [groups, latency] of [
+    [results.downloadSizes!, results.downloadLatency!],
+    [results.uploadSizes!, results.uploadLatency!],
+  ] as const) {
+    expect(groups[0]!.mbps).toHaveLength(groups[0]!.planned);
+    expect(groups.every((g) => g.mbps.every((v) => v > 0))).toBe(true);
+    expect(latency.samples.length).toBeGreaterThan(1);
+  }
+  expect(results.download!.series.length).toBeGreaterThan(1);
   // Node has no WebRTC, so this must be reported as unavailable, not as a number.
   expect(results.loss).toEqual({ ok: false, reason: 'unsupported' });
 });

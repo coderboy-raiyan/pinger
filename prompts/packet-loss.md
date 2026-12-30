@@ -47,6 +47,8 @@ If the test cannot be done, the result is "unavailable" with a reason, never 100
 | `blocked` | The connection could not be set up, for example because UDP is blocked (limit: 8 s) |
 | `interrupted` | The connection was set up, but the test did not give a result |
 
+The page also draws received and lost packets, both directions added together, as one bar.
+
 A failed packet loss test keeps the other results. If your server is behind a firewall or router,
 see the `RTC_` settings in [test server](test-server.md).
 

@@ -16,7 +16,7 @@ Each phase ends at the first of these, and the result records it in `stoppedBy`:
 |---|---|
 | `stable` | The last five 500 ms windows, all after the 1.5 s warm-up, differ by no more than 5% |
 | `time` | 10 seconds have passed |
-| `data-cap` | The 1 GB allowance for this direction has been handed out to requests |
+| `data-cap` | The 1 GB allowance for this direction, including [fixed-size requests](measurements-by-size.md), has been handed out |
 
 The stable rule cannot end a phase before 4 seconds (1.5 s warm-up plus five windows).
 The difference is the fastest window minus the slowest, compared with their average.
@@ -26,7 +26,7 @@ while the others are still running at full speed.
 
 A phase that moved no data is a failure, not a result of 0.
 
-This rule applies to download and upload only. Ping and packet loss send a fixed number of requests
+This rule applies to the sustained download and upload only. Ping and packet loss send a fixed number of requests
 and packets.
 
 ## Files

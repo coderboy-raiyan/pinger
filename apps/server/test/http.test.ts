@@ -88,3 +88,8 @@ it('refuses a broken WebRTC offer', async () => {
   const session = await newSession();
   expect((await fetch(`${session}/loss`, { method: 'POST', body: 'nonsense' })).status).toBe(400);
 });
+
+it('reports the address it sees', async () => {
+  const info = await (await fetch(`${base}/info`)).json();
+  expect(info).toEqual({ ip: '127.0.0.1', family: 'IPv4' });
+});

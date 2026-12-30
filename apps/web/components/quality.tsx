@@ -2,15 +2,16 @@
 
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
-import { qualityStars, TEST_CONFIG, type QualityUse } from '@speedtest/shared';
+import { TEST_CONFIG, type QualityUse } from '@speedtest/shared';
 import type { Results } from '../lib/engine/types.ts';
+import { qualityInput, starsFor, USE_NAMES } from '../lib/quality.ts';
 import { Icon, Info, type IconName } from './icons.tsx';
 import { rise } from './motion.tsx';
 
 const USES: { use: QualityUse; name: string; icon: IconName }[] = [
-  { use: 'streaming', name: 'Streaming', icon: 'streaming' },
-  { use: 'gaming', name: 'Gaming', icon: 'gaming' },
-  { use: 'videoCalls', name: 'Video Calls', icon: 'video' },
+  { use: 'streaming', name: USE_NAMES.streaming, icon: 'streaming' },
+  { use: 'gaming', name: USE_NAMES.gaming, icon: 'gaming' },
+  { use: 'videoCalls', name: USE_NAMES.videoCalls, icon: 'video' },
 ];
 const METRICS = {
   download: 'Download, at least (Mbps)',
@@ -22,15 +23,7 @@ const METRICS = {
 
 export function Quality({ results, running, done }: { results: Results; running: boolean; done: boolean }) {
   const [open, setOpen] = useState(false);
-  const { download, upload, ping, downloadLatency, uploadLatency, loss } = results;
-  const loaded = [downloadLatency?.pingMs, uploadLatency?.pingMs].filter((v) => v !== undefined);
-  const input = {
-    download: download?.mbps,
-    upload: upload?.mbps,
-    jitter: ping?.jitterMs,
-    loadedPing: loaded.length ? Math.max(...loaded) : undefined,
-    loss: loss?.ok ? Math.max(loss.downloadPercent, loss.uploadPercent) : undefined,
-  };
+  const { loss } = qualityInput(results);
   return (
     <motion.section className="quality" variants={rise}>
       <h2>
@@ -42,14 +35,14 @@ export function Quality({ results, running, done }: { results: Results; running:
       <div className="panel">
         <ul>
           {USES.map(({ use, name, icon }) => {
-            const stars = done ? qualityStars(use, input) : undefined;
+            const stars = done ? starsFor(use, results) : undefined;
             return (
               <li key={use}>
                 <Icon name={icon} />
                 <div>
                   {name}
                   <Stars count={stars} waiting={running} />
-                  {done && !stars && <small>{input.loss === undefined ? 'Needs packet loss' : 'Needs latency under load'}</small>}
+                  {done && !stars && <small>{loss === undefined ? 'Needs packet loss' : 'Needs latency under load'}</small>}
                 </div>
               </li>
             );

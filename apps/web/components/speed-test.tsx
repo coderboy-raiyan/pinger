@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import type { FailureCode, LossResult, Phase, Results, SpeedResult } from '../lib/engine/types.ts';
 import { progressSegments } from '../lib/progress.ts';
 import { formatBytes, formatMs, formatPercent, formatSpeed } from '../lib/format.ts';
+import { resultImage } from '../lib/result-image.ts';
 import { summarise } from '../lib/previous-test.ts';
 import { IS_LOCAL_SERVER, SITE_NAME } from '../lib/site.ts';
 import { useSpeedTest, type TestState } from '../lib/use-speed-test.ts';
@@ -65,23 +66,38 @@ function shareText({ download, upload, ping }: Results): string {
   return `My ${SITE_NAME} speed test: ${speedText(download)} down, ${speedText(upload)} up${ping ? `, ${formatMs(ping.pingMs)} ms latency` : ''}.`;
 }
 
-function save(results: Results, measuredAt?: Date) {
+function save(content: Blob, ending: 'png' | 'json') {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([JSON.stringify({ measuredAt, ...results }, null, 2)], { type: 'application/json' }));
-  link.download = `${SITE_NAME.toLowerCase()}-results.json`;
+  link.href = URL.createObjectURL(content);
+  link.download = `${SITE_NAME.toLowerCase()}-results.${ending}`;
   link.click();
   URL.revokeObjectURL(link.href);
 }
+
+const saveData = (results: Results, measuredAt: Date) =>
+  save(new Blob([JSON.stringify({ measuredAt, ...results }, null, 2)], { type: 'application/json' }), 'json');
 
 const share = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 
 export function SpeedTest() {
   const { state, start, pause, resume } = useSpeedTest();
   const [comparing, setComparing] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
   const { results, status, previous } = state;
   const idle = status === 'idle';
   const running = status === 'running';
   const done = status === 'done';
+  const saveImage = () =>
+    resultImage(results, state.finishedAt!).then(
+      (image) => {
+        setImageFailed(false);
+        save(image, 'png');
+      },
+      (error: unknown) => {
+        console.warn('image not saved', error);
+        setImageFailed(true);
+      },
+    );
   const showComparison = comparing && done && previous;
 
   return (
@@ -138,7 +154,13 @@ export function SpeedTest() {
                       disabled={IS_LOCAL_SERVER}
                       onClick={() => share(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(location.origin)}`)}
                     />
-                    <Round icon="save" label="Download results" variants={rise} onClick={() => save(results, state.finishedAt)} />
+                    <Round icon="image" label="Download as image (PNG)" variants={rise} onClick={saveImage} />
+                    <Round
+                      icon="save"
+                      label="Download all measurements (JSON)"
+                      variants={rise}
+                      onClick={() => saveData(results, state.finishedAt!)}
+                    />
                   </motion.div>
                 )}
                 <div className={`status status-${status}`}>
@@ -159,6 +181,7 @@ export function SpeedTest() {
                   {(running || status === 'paused') && <Progress state={state} />}
                 </div>
               </div>
+              {done && imageFailed && <p role="alert">This browser could not make the image. The JSON download still works.</p>}
               <AnimatePresence>
                 {showComparison && (
                   <motion.div

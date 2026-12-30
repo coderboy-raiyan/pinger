@@ -618,6 +618,7 @@ thead th {
 .map[data-loading]::after {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   content: '';
 }
 .skeleton {
@@ -641,6 +642,24 @@ thead th {
 }
 .map svg {
   display: block;
+}
+.marker-you,
+.marker-server {
+  cursor: pointer;
+}
+.map .recenter button {
+  display: grid;
+  place-items: center;
+}
+.map .maplibregl-popup-content {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+.map .maplibregl-popup-tip {
+  display: none;
 }
 :root:not([data-theme='light']) .maplibregl-ctrl-group,
 :root:not([data-theme='light']) .maplibregl-ctrl-attrib {

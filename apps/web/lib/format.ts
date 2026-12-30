@@ -1,8 +1,8 @@
-/** Always Mbps, so every speed on the page can be compared at a glance. */
+/** Always Mbps, written plainly: 0.25, 4.6, 45.5, 100, 2345. */
 export function formatSpeed(mbps: number): { value: string; unit: string } {
-  const digits = mbps < 1 ? 3 : mbps < 10 ? 2 : mbps < 100 ? 1 : 0;
-  const value = mbps.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  return { value, unit: 'Mbps' };
+  // Very slow connections need more decimals, or they would read as 0. 99.95 and up rounds to 100.
+  const digits = mbps < 0.1 ? 3 : mbps < 0.995 ? 2 : mbps < 99.95 ? 1 : 0;
+  return { value: mbps.toFixed(digits), unit: 'Mbps' };
 }
 
 export function formatMs(ms: number): string {
@@ -24,7 +24,7 @@ export function formatSize(bytes: number): string {
   return bytes < 1e6 ? `${bytes / 1e3} kB` : `${bytes / 1e6} MB`;
 }
 
-/** Axis label: 0.05, 50, 2,000. */
+/** Axis label: 0.05, 50, 2000. */
 export function formatTick(value: number): string {
-  return value.toLocaleString('en-US', { maximumSignificantDigits: 3 });
+  return value.toLocaleString('en-US', { maximumSignificantDigits: 3, useGrouping: false });
 }

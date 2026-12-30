@@ -34,6 +34,9 @@ Read [AGENTS.md](../AGENTS.md) first for project decisions and rules.
 
 What changed on `main`, newest first. The date is the day it was merged.
 
+- **2026-12-30**: Results can be downloaded as a PNG image. See [share and save results](share-and-save-results.md).
+- **2026-12-30**: The map now zooms by scrolling, its pins say what they are, and a button returns to them. If the map service does not answer, the page says so instead of loading forever. See [server location](server-location.md).
+- **2026-12-30**: Speeds are written plainly, like 45.5 or 100 Mbps, with one decimal at most and no thousands comma. See [dashboard](dashboard.md).
 - **2026-12-30**: Fixed Start doing nothing when pressed before the page had finished loading. See [dashboard](dashboard.md).
 - **2026-12-30**: The page now moves like Cloudflare's speed test: a blurred start panel, a progress bar made of arrows, and stars that light up in turn. See [motion and animation](motion-and-animation.md).
 - **2026-12-30**: Every speed is now shown in Mbps, instead of switching to kbps, Gbps or bit/s. See [dashboard](dashboard.md).

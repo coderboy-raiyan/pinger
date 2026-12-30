@@ -2,11 +2,16 @@ import { expect, it } from 'vitest';
 import { formatBytes, formatMs, formatPercent, formatSpeed, formatTick } from '../lib/format.ts';
 
 it('formats speeds with sensible precision', () => {
-  expect(formatSpeed(0.298)).toEqual({ value: '0.298', unit: 'Mbps' });
-  expect(formatSpeed(4.567)).toEqual({ value: '4.57', unit: 'Mbps' });
-  expect(formatSpeed(45.67)).toEqual({ value: '45.7', unit: 'Mbps' });
-  expect(formatSpeed(456.7)).toEqual({ value: '457', unit: 'Mbps' });
-  expect(formatSpeed(2345)).toEqual({ value: '2,345', unit: 'Mbps' });
+  expect(formatSpeed(45.5)).toEqual({ value: '45.5', unit: 'Mbps' });
+  const value = (mbps: number) => formatSpeed(mbps).value;
+  expect(value(0.042)).toBe('0.042');
+  expect(value(0.298)).toBe('0.30');
+  expect(value(0.996)).toBe('1.0');
+  expect(value(4.567)).toBe('4.6');
+  expect(value(99.94)).toBe('99.9');
+  expect(value(99.96)).toBe('100');
+  expect(value(456.7)).toBe('457');
+  expect(value(7172)).toBe('7172');
 });
 it('formats the small print', () => {
   expect(formatMs(3.742)).toBe('3.74');
@@ -15,7 +20,7 @@ it('formats the small print', () => {
   expect(formatMs(1)).toBe('1');
   expect(formatTick(0.05)).toBe('0.05');
   expect(formatTick(50)).toBe('50');
-  expect(formatTick(2000)).toBe('2,000');
+  expect(formatTick(2000)).toBe('2000');
   expect(formatPercent(0)).toBe('0');
   expect(formatPercent(0.1)).toBe('0.1');
   expect(formatBytes(2_500_000)).toBe('2.5 MB');

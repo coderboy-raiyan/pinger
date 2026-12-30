@@ -14,8 +14,8 @@ Charts of download and upload speed during the test, drawn while it runs.
 - The horizontal line marks the 90th percentile: 90% of the points are at or below it.
 - The headline number is **not** that line. It is the average after warm-up
   (see [download speed](download-speed.md)).
-- The curve is smooth but never goes above or below the points it joins. Dots mark the points once the
-  test is finished.
+- The curve is smooth but never goes above or below the points it joins. A dot marks each point as
+  it is measured.
 - The chart includes the ramp-up at the start, which the headline leaves out.
 
 ## Files

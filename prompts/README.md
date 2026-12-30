@@ -34,6 +34,9 @@ Read [AGENTS.md](../AGENTS.md) first for project decisions and rules.
 
 What changed on `main`, newest first. The date is the day it was merged.
 
+- **2026-12-30**: Fixed Start doing nothing when pressed before the page had finished loading. See [dashboard](dashboard.md).
+- **2026-12-30**: The page now moves like Cloudflare's speed test: a blurred start panel, a progress bar made of arrows, and stars that light up in turn. See [motion and animation](motion-and-animation.md).
+- **2026-12-30**: Every speed is now shown in Mbps, instead of switching to kbps, Gbps or bit/s. See [dashboard](dashboard.md).
 - **2026-12-30**: Redesigned the page to match Cloudflare's speed test closely, with [animation](motion-and-animation.md) throughout. See [dashboard](dashboard.md).
 - **2026-12-30**: Tests can be [paused and resumed](pause-and-resume.md), and [compared](compare-results.md) with your previous one. Pause replaces Stop.
 - **2026-12-30**: Fixed-size requests may take 10 s instead of 5 in each direction, and upload sends fewer of the smaller sizes. See [measurements by size](measurements-by-size.md).

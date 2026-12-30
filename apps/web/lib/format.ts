@@ -1,7 +1,8 @@
+/** Always Mbps, so every speed on the page can be compared at a glance. */
 export function formatSpeed(mbps: number): { value: string; unit: string } {
-  if (mbps >= 1000) return { value: (mbps / 1000).toFixed(2), unit: 'Gbps' };
-  if (mbps < 1) return { value: (mbps * 1000).toFixed(0), unit: 'kbps' };
-  return { value: mbps.toFixed(mbps < 10 ? 2 : mbps < 100 ? 1 : 0), unit: 'Mbps' };
+  const digits = mbps < 1 ? 3 : mbps < 10 ? 2 : mbps < 100 ? 1 : 0;
+  const value = mbps.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return { value, unit: 'Mbps' };
 }
 
 export function formatMs(ms: number): string {
@@ -23,10 +24,7 @@ export function formatSize(bytes: number): string {
   return bytes < 1e6 ? `${bytes / 1e3} kB` : `${bytes / 1e6} MB`;
 }
 
-/** Short axis label: 200K, 50M, 2.5G. */
-export function formatCompact(value: number): string {
-  for (const [size, suffix] of [[1e9, 'G'], [1e6, 'M'], [1e3, 'K']] as const) {
-    if (value >= size) return `${Number((value / size).toFixed(1))}${suffix}`;
-  }
-  return String(Number(value.toFixed(1)));
+/** Axis label: 0.05, 50, 2,000. */
+export function formatTick(value: number): string {
+  return value.toLocaleString('en-US', { maximumSignificantDigits: 3 });
 }

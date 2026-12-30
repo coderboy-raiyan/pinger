@@ -5,7 +5,7 @@ import { useId, useState } from 'react';
 import { TEST_CONFIG } from '@speedtest/shared';
 import { axis, boxOf } from '../lib/chart.ts';
 import type { LatencyResult, LossResult, Results, SizeGroup } from '../lib/engine/types.ts';
-import { formatCompact, formatMs, formatPercent, formatSize, formatSpeed } from '../lib/format.ts';
+import { formatMs, formatPercent, formatSize, formatSpeed, formatTick } from '../lib/format.ts';
 import { Icon, Info } from './icons.tsx';
 import { rise, SPRING } from './motion.tsx';
 
@@ -126,9 +126,9 @@ export function SizeMeasurements({ kind, results }: { kind: 'download' | 'upload
           count={`${g.mbps.length}/${g.planned}`}
           values={g.mbps}
           largest={Math.max(0, ...all)}
-          unit="bit/s"
+          unit="Mbps"
           format={speedText}
-          tick={(mbps) => formatCompact(mbps * 1e6)}
+          tick={formatTick}
         />
       ))}
     </section>
@@ -157,7 +157,7 @@ export function LatencyMeasurements({ results }: { results: Results }) {
           largest={largest}
           unit="ms"
           format={msText}
-          tick={formatCompact}
+          tick={formatTick}
         />
       ))}
     </section>

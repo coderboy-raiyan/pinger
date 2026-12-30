@@ -35,7 +35,7 @@ export function ServerLocation() {
     : IS_LOCAL_SERVER
       ? you
       : undefined;
-  const failed = visitor === undefined ? 'Looking up…' : 'Unavailable: the lookup service did not answer';
+  const failed = visitor === undefined ? <Loading /> : 'Unavailable: the lookup service did not answer';
 
   return (
     <motion.section className="location" variants={rise}>
@@ -46,7 +46,7 @@ export function ServerLocation() {
         <LocationMap you={you} server={there} />
         <ul>
           <Fact icon="connection" name="Connected via">
-            {server ? server.family : server === undefined ? '…' : `Unavailable: no reply from ${TEST_SERVER_HOST}`}
+            {server ? server.family : server === undefined ? <Loading /> : `Unavailable: no reply from ${TEST_SERVER_HOST}`}
           </Fact>
           <Fact icon="building" name="Server location:">
             {server?.location?.city ?? (IS_LOCAL_SERVER ? 'This computer' : 'Not set')}
@@ -75,6 +75,15 @@ export function ServerLocation() {
         </ul>
       </div>
     </motion.section>
+  );
+}
+
+/** Shimmers where text will appear. */
+function Loading() {
+  return (
+    <span className="skeleton">
+      <span className="visually-hidden">Looking up…</span>
+    </span>
   );
 }
 
@@ -110,6 +119,7 @@ function brighten(map: MapView) {
 function LocationMap({ you, server }: { you?: Position; server?: Position }) {
   const element = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
+  const [drawn, setDrawn] = useState(false);
   const key = JSON.stringify([you ?? null, server ?? null]);
 
   useEffect(() => {
@@ -141,6 +151,7 @@ function LocationMap({ you, server }: { you?: Position; server?: Position }) {
         // The styles name a few icons they do not ship; draw nothing in their place.
         view.setMissingStyleImageResolver((id) => void view.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) }));
 
+        view.once('load', () => setDrawn(true));
         view.on('style.load', () => {
           if (document.documentElement.dataset.theme !== 'light') brighten(view);
           if (!from || !to) return;
@@ -188,5 +199,5 @@ function LocationMap({ you, server }: { you?: Position; server?: Position }) {
   }, [key]);
 
   if (failed) return <p className="map map-failed">Map unavailable: this browser could not draw it.</p>;
-  return <div ref={element} className="map" role="region" aria-label="Map of your position and the test server" />;
+  return <div ref={element} className="map" data-loading={!drawn || undefined} role="region" aria-label="Map of your position and the test server" />;
 }

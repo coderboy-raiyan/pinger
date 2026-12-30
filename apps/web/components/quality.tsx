@@ -20,7 +20,7 @@ const METRICS = {
   loss: 'Packet loss, at most (%)',
 } as const;
 
-export function Quality({ results, done }: { results: Results; done: boolean }) {
+export function Quality({ results, running, done }: { results: Results; running: boolean; done: boolean }) {
   const [open, setOpen] = useState(false);
   const { download, upload, ping, downloadLatency, uploadLatency, loss } = results;
   const loaded = [downloadLatency?.pingMs, uploadLatency?.pingMs].filter((v) => v !== undefined);
@@ -48,7 +48,7 @@ export function Quality({ results, done }: { results: Results; done: boolean }) 
                 <Icon name={icon} />
                 <div>
                   {name}
-                  <Stars count={stars} />
+                  <Stars count={stars} waiting={running} />
                   {done && !stars && <small>{input.loss === undefined ? 'Needs packet loss' : 'Needs latency under load'}</small>}
                 </div>
               </li>
@@ -96,9 +96,9 @@ export function Quality({ results, done }: { results: Results; done: boolean }) 
   );
 }
 
-function Stars({ count }: { count?: number }) {
+function Stars({ count, waiting }: { count?: number; waiting: boolean }) {
   return (
-    <span className="stars" role="img" aria-label={count ? `${count} of 5 stars` : 'No score yet'}>
+    <span className={waiting ? 'stars stars-waiting' : 'stars'} role="img" aria-label={count ? `${count} of 5 stars` : 'No score yet'}>
       {[1, 2, 3, 4, 5].map((n) => (
         <motion.span
           // A new key replays the pop when a star is earned.

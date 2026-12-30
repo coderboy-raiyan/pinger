@@ -12,16 +12,18 @@ The web page, branded Pinger, that runs a test and shows the results.
 
 ## How it works
 
-- The test starts only when the visitor presses **Start test**, because it can use up to 2 GB.
-  It is then replaced by round pause and test-again buttons.
-- Results appear while they are measured, with one thin progress line for the whole test.
+- The test starts only when the visitor presses **Start**, because it can use up to 2 GB. Until then a panel
+  covers the blurred results and says so, with a link to the privacy page.
+  The button is grey until the page's script has loaded, because an earlier press would be lost.
+- During a test there are round pause and test-again buttons. Compare, share and save appear when it is done.
+- Results appear while they are measured, with one [progress bar](motion-and-animation.md) for the whole test.
   A status line says what is happening, then when the test finished.
 - Pausing or failing keeps finished results and drops a number that was still being measured.
 - The "i" beside each speed also says how much data it used, how long it took and why it ended.
-- Speeds below 1 Mbps are shown in kbps, and from 1,000 Mbps in Gbps.
+- Every speed is shown in Mbps, however fast or slow, so numbers can be compared at a glance.
 - Packet loss shows the worse direction in large type. The card below shows both directions, or a red box
   with the reason when it cannot be measured.
-- All cards are visible from the start, and fill up as results arrive.
+- The cards appear when the first test starts, and fill up as results arrive.
 - The page is dark until the visitor presses **Switch theme**; the choice is remembered.
 - Small "i" marks explain each number.
 - While the test server is local, a note says results show the computer, not the internet connection.
@@ -40,7 +42,7 @@ If the page is served from another address, add it to the server's `WEB_ORIGINS`
 
 ## Files
 
-`apps/web/app/`, `speed-test.tsx`, `header.tsx` and `icons.tsx` in `apps/web/components/`, and `use-speed-test.ts`, `format.ts`, `site.ts` in `apps/web/lib/`
+`apps/web/app/`, `speed-test.tsx`, `start-gate.tsx`, `header.tsx` and `icons.tsx` in `apps/web/components/`, and `use-speed-test.ts`, `format.ts`, `progress.ts`, `site.ts` in `apps/web/lib/`
 
 ## Check it
 

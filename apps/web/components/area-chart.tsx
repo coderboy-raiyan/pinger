@@ -5,15 +5,17 @@ import { useId, useState, type PointerEvent } from 'react';
 import { percentile } from '@speedtest/shared';
 import { smoothCurve } from '../lib/chart.ts';
 import { formatSpeed } from '../lib/format.ts';
+import { SPRING } from './motion.tsx';
 
 type Reading = { t: number; mbps: number };
 
 /** Enough to look smooth at the size it is drawn. */
 const CURVE_POINTS = 160;
-const FLOW = { duration: 0.3, ease: 'linear' } as const;
+/** Shorter than the time between readings, so the curve and its dots meet before the next one. */
+const FLOW = { duration: 0.15, ease: 'linear' } as const;
 
-/** Speed over time, with a line at the 90th percentile. Dots mark the readings once it is final. */
-export function AreaChart({ series, label, final }: { series: Reading[]; label: string; final: boolean }) {
+/** Speed over time, with a dot for every reading and a line at the 90th percentile. */
+export function AreaChart({ series, label }: { series: Reading[]; label: string }) {
   const [hover, setHover] = useState<number>();
   const gradient = useId();
   if (series.length < 2) return <div className="chart" />;
@@ -61,16 +63,10 @@ export function AreaChart({ series, label, final }: { series: Reading[]; label: 
         <motion.path initial={false} animate={{ d: `${line}L100 100L0 100Z` }} transition={FLOW} fill={`url(#${gradient})`} />
         <motion.path initial={false} animate={{ d: line }} transition={FLOW} className="chart-line" />
       </motion.svg>
-      {final &&
-        series.map((r, i) => (
-          <motion.i
-            key={r.t}
-            style={{ left: `${x(r)}%`, top: `${y(r.mbps)}%` }}
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: i * 0.012, type: 'spring', bounce: 0.5 }}
-          />
-        ))}
+      {series.map((r) => {
+        const place = { left: `${x(r)}%`, top: `${y(r.mbps)}%` };
+        return <motion.i key={r.t} initial={{ ...place, scale: 0 }} animate={{ ...place, scale: 1 }} transition={{ ...FLOW, scale: SPRING }} />;
+      })}
       <motion.div className="chart-p90" initial={false} animate={{ top: `${y(p90)}%` }} transition={FLOW}>
         <span>90th percentile</span>
       </motion.div>

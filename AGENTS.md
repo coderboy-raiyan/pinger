@@ -5,13 +5,15 @@ Feature-by-feature documentation lives in [prompts/README.md](prompts/README.md)
 
 ## What this is
 
-A Cloudflare-style internet speed test: download, upload, ping, jitter and packet loss.
+**Pinger** is a Cloudflare-style internet speed test: download, upload, ping, jitter and packet loss.
 It will become a public website. For now it runs locally only.
 
 ## Decisions already made (do not reverse without asking the owner)
 
 | Topic | Decision |
 |---|---|
+| Name | Pinger (the internal package scope stays `@speedtest`) |
+| Repository | `coderboy-raiyan/pinger` on GitHub, private until launch |
 | Audience | Public website, later |
 | Hosting | Local now; VPS or containers later (packet loss needs UDP) |
 | Web | Next.js + TypeScript |
@@ -63,6 +65,6 @@ sharing, accounts, a database.
 1. Branch from `main` for every feature: `feat/<name>` (or `fix/`, `docs/`).
 2. Build the feature and update `prompts/README.md`.
 3. Run `npm test`, `npm run typecheck`, and any check the feature needs. All must pass.
-4. Merge into `main` with `git merge --no-ff`, then push both to GitHub once a remote exists.
+4. Merge into `main` with `git merge --no-ff`, then push both branches to GitHub.
 
 Never merge with failing tests. Never commit `.env` files.

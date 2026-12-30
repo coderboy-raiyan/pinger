@@ -102,3 +102,30 @@ If UDP is blocked the result is "unavailable" with a reason, not 100% loss.
 **Files:** `apps/server/src/loss.ts`, and `apps/web/lib/engine/loss.ts` from step 4
 
 **Check it:** `npx vitest run apps/server/test/loss.test.ts`
+
+---
+
+## Step 4: Browser test engine
+
+**Prompt**
+
+> Write the test engine that runs in the browser, separate from any UI. It runs ping, download,
+> upload and packet loss in order, reports progress, and can be stopped at any time. Use four parallel
+> transfers whose size adapts to the speed. Stop when the speed is stable, after 10 seconds, or at
+> 1 GB per direction. Take upload speed from the server's byte count, not the browser's.
+
+**How it works**
+
+1. **Start:** opens a session. Fails with `unreachable` or `busy` if it cannot.
+2. **Ping:** 2 warm-up requests, then 20 timed ones on the same connection.
+3. **Download and upload:** four streams run at once. Requests start at 250 kB and grow up to 32 MB,
+   aiming for about one second each. Speed is sampled every 200 ms.
+4. **Packet loss:** runs last. If it fails, the speed results are kept.
+5. **End:** the session is always closed, including on stop, error, or closing the page.
+
+A connection lost halfway gives an `interrupted` error rather than a partial result.
+Keep the tab visible during a test: browsers slow down timers in hidden tabs.
+
+**Files:** `apps/web/lib/engine/`
+
+**Check it:** `npx vitest run apps/web` (runs against the real test server)

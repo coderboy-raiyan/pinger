@@ -20,6 +20,20 @@ Read [AGENTS.md](../AGENTS.md) first for project decisions and rules.
 
 "On main" means the code is merged. "Not built yet" means it is only planned.
 
+## Changes
+
+What changed on `main`, newest first. The date is the day it was merged.
+
+- **2026-12-30**: Every feature got its own document in this folder. See the [feature list](#features).
+- **2026-12-30**: Added the Pinger web page, where visitors run a test and see the results. See [dashboard](dashboard.md).
+- **2026-12-30**: Added `npm run check:accuracy`, which tests the app under known network conditions. See [accuracy check](accuracy-check.md).
+- **2026-12-30**: Fixed packet loss results on slow or distant connections: packets still waiting to be sent no longer count as lost. See [packet loss](packet-loss.md).
+- **2026-12-30**: Fixed speeds that read too low on high-ping connections, by making each request last about 3 seconds instead of 1. See [download speed](download-speed.md) and [upload speed](upload-speed.md).
+- **2026-12-30**: Added the code that runs a full test in the browser and stops early when the speed is steady. See [browser test engine](browser-test-engine.md) and [adaptive test length](adaptive-test-length.md).
+- **2026-12-30**: Added the test server for download, upload, ping and packet loss. See [test server](test-server.md).
+- **2026-12-30**: Added the shared test settings and result calculations. See [shared settings and result maths](shared-settings-and-result-maths.md).
+- **2026-12-30**: Set up the project and its working rules. See [AGENTS.md](../AGENTS.md).
+
 ## How each file is laid out
 
 - **Prompt**: what to ask an AI assistant (or a teammate) to build it again or extend it.
@@ -33,3 +47,4 @@ Settings quoted in these files live in `packages/shared/src/config.ts`; that fil
 
 Create `<feature-name>.md` in this folder with the parts above, and add a row to the table
 in the same change. When a feature changes, update its file.
+Either way, also add a line at the top of [Changes](#changes), dated the day you merge.

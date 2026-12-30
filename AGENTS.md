@@ -60,11 +60,13 @@ sharing, accounts, a database.
 - If a measurement cannot be made, show why. Never show 0 or 100% as a stand-in.
 - When you add a feature, add `prompts/<feature-name>.md` and a row in `prompts/README.md`.
   When a feature changes, update its file. Do both in the same change.
+- Every feature or behaviour change also gets one short line at the top of "Changes" in
+  `prompts/README.md`, in the same change: the date, what changed, and a link to the feature file.
 
 ## Git workflow
 
 1. Branch from `main` for every feature: `feat/<name>` (or `fix/`, `docs/`).
-2. Build the feature and add or update its document in `prompts/`.
+2. Build the feature, add or update its document in `prompts/`, and add its "Changes" line.
 3. Run `npm test`, `npm run typecheck`, and any check the feature needs. All must pass.
 4. Merge into `main` with `git merge --no-ff`, then push both branches to GitHub.
 

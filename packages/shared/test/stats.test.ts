@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { isStable, jitter, lossPercent, median, nextRequestBytes, throughputMbps, TEST_CONFIG, type Sample } from '../src/index.ts';
+
+/** Builds samples every 100 ms from a speed (Mbps) at each moment. */
+function run(ms: number, mbpsAt: (t: number) => number, t0 = 5000): Sample[] {
+  const out: Sample[] = [{ t: t0, bytes: 0 }];
+  for (let t = 100; t <= ms; t += 100) {
+    out.push({ t: t0 + t, bytes: out.at(-1)!.bytes + (mbpsAt(t) * 1e6 * 0.1) / 8 });
+  }
+  return out;
+}
+
+describe('latency', () => {
+  it('takes the median, ignoring order and outliers', () => {
+    expect(median([30, 10, 11, 900, 12])).toBe(12);
+    expect(median([4, 1, 3, 2])).toBe(2.5);
+    expect(median([])).toBeNaN();
+  });
+  it('averages consecutive differences for jitter', () => {
+    expect(jitter([10, 12, 9])).toBe(2.5);
+    expect(jitter([7, 7, 7])).toBe(0);
+    expect(jitter([7])).toBeNaN();
+  });
+});
+
+describe('throughputMbps', () => {
+  it('measures a steady speed', () => {
+    expect(throughputMbps(run(5000, () => 100))).toBeCloseTo(100, 5);
+  });
+  it('leaves out the ramp-up', () => {
+    expect(throughputMbps(run(10_000, (t) => (t <= 1500 ? 10 : 100)))).toBeCloseTo(100, 5);
+  });
+  it('still gives a result when the data cap ends the phase quickly', () => {
+    expect(throughputMbps(run(600, () => 9000))).toBeCloseTo(9000, 3);
+  });
+  it('is NaN with too little data', () => {
+    expect(throughputMbps([])).toBeNaN();
+    expect(throughputMbps([{ t: 1, bytes: 0 }])).toBeNaN();
+  });
+});
+
+describe('isStable', () => {
+  it('accepts a steady speed, but not before warm-up plus all windows', () => {
+    expect(isStable(run(4000, () => 50))).toBe(true);
+    expect(isStable(run(3900, () => 50))).toBe(false);
+  });
+  it('rejects a rising speed and a stalled one', () => {
+    expect(isStable(run(6000, (t) => t / 50))).toBe(false);
+    expect(isStable(run(6000, () => 0))).toBe(false);
+  });
+});
+
+describe('nextRequestBytes', () => {
+  const { minRequestBytes, maxRequestBytes } = TEST_CONFIG.throughput;
+  it('grows gradually, shrinks on slow links and respects its limits', () => {
+    expect(nextRequestBytes(1e6, 10)).toBe(4e6);
+    expect(nextRequestBytes(2e6, 2000)).toBe(1e6);
+    expect(nextRequestBytes(minRequestBytes, 60_000)).toBe(minRequestBytes);
+    expect(nextRequestBytes(maxRequestBytes, 1)).toBe(maxRequestBytes);
+  });
+});
+
+describe('lossPercent', () => {
+  it('handles normal, perfect and impossible cases', () => {
+    expect(lossPercent(1000, 970)).toBeCloseTo(3);
+    expect(lossPercent(1000, 1000)).toBe(0);
+    expect(lossPercent(1000, 1001)).toBe(0);
+    expect(lossPercent(0, 0)).toBeNaN();
+  });
+});

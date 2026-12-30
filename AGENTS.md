@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Guidance for anyone (human or AI) working in this repo.
-Feature-by-feature documentation lives in [prompts/README.md](prompts/README.md).
+Each feature has its own document in `prompts/`, listed in [prompts/README.md](prompts/README.md).
 
 ## What this is
 
@@ -31,7 +31,7 @@ sharing, accounts, a database.
 - `apps/server`: HTTP and WebRTC test server.
 - `packages/shared`: settings (`config.ts`), result maths (`stats.ts`), wire types (`protocol.ts`).
 - `scripts/check-accuracy.ts`: runs the real app in Chrome under known network limits.
-- `prompts/README.md`: every feature, step by step.
+- `prompts/`: one document per feature (`<feature-name>.md`); `README.md` is the index.
 
 ## Commands (run from the repo root, Node 24+)
 
@@ -58,12 +58,13 @@ sharing, accounts, a database.
 - Browsers allow 6 HTTP/1.1 connections per host. Streams plus the stats poll must stay under that.
 - Avoid custom request headers to the test server: they trigger CORS preflights.
 - If a measurement cannot be made, show why. Never show 0 or 100% as a stand-in.
-- When a feature changes, update `prompts/README.md` in the same change.
+- When you add a feature, add `prompts/<feature-name>.md` and a row in `prompts/README.md`.
+  When a feature changes, update its file. Do both in the same change.
 
 ## Git workflow
 
 1. Branch from `main` for every feature: `feat/<name>` (or `fix/`, `docs/`).
-2. Build the feature and update `prompts/README.md`.
+2. Build the feature and add or update its document in `prompts/`.
 3. Run `npm test`, `npm run typecheck`, and any check the feature needs. All must pass.
 4. Merge into `main` with `git merge --no-ff`, then push both branches to GitHub.
 

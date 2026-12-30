@@ -15,8 +15,11 @@ export const TEST_CONFIG = {
     maxBytes: 1000 * MB,
     minRequestBytes: 0.25 * MB,
     maxRequestBytes: 32 * MB,
-    /** Requests are sized to last about this long at the current speed. */
-    targetRequestMs: 1000,
+    /**
+     * Requests are sized to last about this long at the current speed. Each new request idles for
+     * one round trip, so short ones make distant connections look slower than they are.
+     */
+    targetRequestMs: 3000,
     /** Ramp-up time left out of the result (less if the whole phase was short). */
     warmupMs: 1500,
     warmupMaxFraction: 0.3,
@@ -28,12 +31,15 @@ export const TEST_CONFIG = {
   },
   packetLoss: {
     packets: 1000,
-    packetBytes: 200,
+    /** Small, so that SCTP congestion control never holds packets back and bundles them. */
+    packetBytes: 64,
     durationMs: 5000,
-    /** Wait for stragglers before counting a packet as lost. */
-    graceMs: 1000,
-    /** Longest wait for a slow link to send what is already queued. */
-    drainTimeoutMs: 3000,
+    /** The test is over once nothing has arrived for this long. */
+    quietMs: 1000,
+    /** Longest wait for that, for slow links that are still sending what was queued. */
+    maxQuietWaitMs: 4000,
+    /** With fewer packets than this, a percentage would mean nothing. */
+    minPackets: 100,
     connectTimeoutMs: 8000,
   },
   session: {

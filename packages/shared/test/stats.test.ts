@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isStable, jitter, lossPercent, median, nextRequestBytes, throughputMbps, TEST_CONFIG, type Sample } from '../src/index.ts';
+import { isStable, jitter, lossPercent, median, nextRequestBytes, PacketCounter, throughputMbps, TEST_CONFIG, type Sample } from '../src/index.ts';
 
 /** Builds samples every 100 ms from a speed (Mbps) at each moment. */
 function run(ms: number, mbpsAt: (t: number) => number, t0 = 5000): Sample[] {
@@ -54,7 +54,7 @@ describe('nextRequestBytes', () => {
   const { minRequestBytes, maxRequestBytes } = TEST_CONFIG.throughput;
   it('grows gradually, shrinks on slow links and respects its limits', () => {
     expect(nextRequestBytes(1e6, 10)).toBe(4e6);
-    expect(nextRequestBytes(2e6, 2000)).toBe(1e6);
+    expect(nextRequestBytes(2e6, 6000)).toBe(1e6);
     expect(nextRequestBytes(minRequestBytes, 60_000)).toBe(minRequestBytes);
     expect(nextRequestBytes(maxRequestBytes, 1)).toBe(maxRequestBytes);
   });
@@ -64,7 +64,15 @@ describe('lossPercent', () => {
   it('handles normal, perfect and impossible cases', () => {
     expect(lossPercent(1000, 970)).toBeCloseTo(3);
     expect(lossPercent(1000, 1000)).toBe(0);
-    expect(lossPercent(1000, 1001)).toBe(0);
+    expect(lossPercent(TEST_CONFIG.packetLoss.minPackets - 1, 5)).toBeNaN();
     expect(lossPercent(0, 0)).toBeNaN();
+  });
+});
+
+describe('PacketCounter', () => {
+  it('counts gaps, but not duplicates, junk or packets still queued at the sender', () => {
+    const counter = new PacketCounter();
+    for (const seq of [0, 1, 3, 3, 2, 7, 5000]) counter.add(seq);
+    expect([counter.received, counter.expected]).toEqual([5, 8]);
   });
 });

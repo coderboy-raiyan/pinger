@@ -26,8 +26,8 @@ export type ControlFromServer = {
   type: 'report';
   /** Distinct packets the server received from the browser. */
   received: number;
-  /** Packets the server sent to the browser. */
-  sent: number;
+  /** Packets that should have arrived by then. See PacketCounter. */
+  expected: number;
 };
 
 export type ServerErrorCode = 'busy' | 'unknown-session' | 'bad-request' | 'data-cap' | 'not-found';
